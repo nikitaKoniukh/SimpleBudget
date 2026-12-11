@@ -32,7 +32,7 @@ export function Onboarding() {
             <input value={code} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6))}
               placeholder="K7Q29M" autoCapitalize="characters" className={`${input} text-center font-bold tracking-[4px]`} /></label>
           <button type="button" disabled={busy || code.length !== 6}
-            onClick={() => void run(async () => { if (!(await joinHousehold(firebaseUser, code, i18n.language))) setError(t("onb.notFound")); })}
+            onClick={() => void run(async () => { if (!(await joinHousehold(firebaseUser, code))) setError(t("onb.notFound")); })}
             className="h-12 rounded-[14px] bg-primary font-semibold text-on-primary disabled:opacity-50">{t("onb.joinBtn")}</button>
         </section>
         <section className="panel flex flex-col gap-3 p-5">

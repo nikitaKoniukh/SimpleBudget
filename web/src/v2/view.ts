@@ -44,6 +44,14 @@ export function savingsPots(groups: Group[], envs: Envelope[]) {
     .map((e) => ({ env: e, balance: e.balance ?? 0, progress: e.target ? Math.min(1, (e.balance ?? 0) / e.target) : undefined }));
 }
 
+/** A bill counts as paid this month when an expense in its subcategory covers ~90% of it, or a note names it. */
+export function billPaid(bill: Bill, monthTx: Tx[]): boolean {
+  const name = bill.name.trim().toLowerCase();
+  return monthTx.some((t) => t.type === "expense" && (
+    (bill.envelopeId && t.envelopeId === bill.envelopeId && t.amount >= bill.amount * 0.9)
+    || (name.length > 2 && (t.note ?? "").toLowerCase().includes(name))));
+}
+
 export function upcoming(bills: Bill[], today: Date, n = 3) {
   const t = new Date(today.getFullYear(), today.getMonth(), today.getDate());
   const dueIn = (y: number, m: number, day: number) => new Date(y, m, Math.min(day, new Date(y, m + 1, 0).getDate()));

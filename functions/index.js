@@ -8,9 +8,18 @@ const { getFirestore } = require("firebase-admin/firestore");
 setGlobalOptions({ region: "us-central1" });
 initializeApp();
 
+/**
+ * Claims list only households whose memberIds really contain the user. The users/{uid}
+ * doc is user-editable, so trusting its householdIds would let anyone claim any
+ * household (security fix, Dec 2026).
+ */
 async function setHouseholdClaims(uid, householdIds) {
-  const ids = Array.isArray(householdIds) ? householdIds : [];
+  const wanted = Array.isArray(householdIds) ? householdIds.filter((x) => typeof x === "string" && x) : [];
+  const db = getFirestore();
+  const snaps = wanted.length ? await db.getAll(...wanted.map((id) => db.doc(`households/${id}`))) : [];
+  const ids = snaps.filter((s) => s.exists && (s.get("memberIds") || []).includes(uid)).map((s) => s.id);
   await getAuth().setCustomUserClaims(uid, { householdIds: ids });
+  return ids;
 }
 
 exports.syncMembershipClaims = onDocumentWritten(
@@ -28,8 +37,7 @@ exports.refreshMembershipClaims = onCall(async (request) => {
   }
   const uid = request.auth.uid;
   const snap = await getFirestore().doc(`users/${uid}`).get();
-  const ids = snap.data()?.householdIds ?? [];
-  await setHouseholdClaims(uid, ids);
+  const ids = await setHouseholdClaims(uid, snap.data()?.householdIds ?? []);
   return { householdIds: ids };
 });
 
@@ -128,3 +136,29 @@ exports.v2DebtChanged = onDocumentWritten(
     await recomputeDebt(getFirestore(), event.params.hid, event.params.debtId);
   },
 );
+
+// Join a household with its invite code. Runs on the server so clients never need to
+// list or read households they don't belong to.
+exports.joinHousehold = onCall({ region: V2_REGION }, async (request) => {
+  if (!request.auth) throw new HttpsError("unauthenticated", "Sign in required.");
+  const uid = request.auth.uid;
+  const code = String(request.data?.code ?? "").trim().toUpperCase();
+  if (!/^[A-Z0-9]{6}$/.test(code)) throw new HttpsError("invalid-argument", "Bad code.");
+  const db = getFirestore();
+  const found = await db.collection("households").where("inviteCode", "==", code).limit(1).get();
+  const h = found.docs[0];
+  if (!h) throw new HttpsError("not-found", "No household with this code.");
+  const token = request.auth.token || {};
+  const name = String(token.name || token.email || "").split(" ")[0].split("@")[0];
+  const { FieldValue } = require("firebase-admin/firestore");
+  await db.runTransaction(async (tx) => {
+    const fresh = await tx.get(h.ref);
+    if (!(fresh.get("memberIds") || []).includes(uid)) {
+      tx.update(h.ref, { memberIds: FieldValue.arrayUnion(uid), [`memberProfiles.${uid}`]: { name, role: "editor" } });
+    }
+    tx.set(db.doc(`users/${uid}`), {
+      email: token.email || "", householdIds: FieldValue.arrayUnion(h.id), activeHouseholdId: h.id,
+    }, { merge: true });
+  });
+  return { householdId: h.id };
+});

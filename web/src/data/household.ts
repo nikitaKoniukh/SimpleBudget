@@ -1,6 +1,6 @@
-import { arrayUnion, collection, doc, getDocs, limit, query, setDoc, updateDoc, where, writeBatch } from "firebase/firestore";
+import { arrayUnion, collection, doc, writeBatch } from "firebase/firestore";
 import type { User } from "firebase/auth";
-import { db } from "../lib/firebase";
+import { app, db } from "../lib/firebase";
 
 // Same alphabet as the Flutter app (no 0/O/1/I).
 const CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -24,17 +24,14 @@ export async function createHousehold(u: User, name: string, lang: string) {
   await b.commit();
 }
 
-/** Returns false when no household has this code. */
-export async function joinHousehold(u: User, code: string, lang: string): Promise<boolean> {
-  const snap = await getDocs(query(collection(db, "households"), where("inviteCode", "==", code.trim().toUpperCase()), limit(1)));
-  const h = snap.docs[0];
-  if (!h) return false;
-  if (!(h.get("memberIds") ?? []).includes(u.uid)) {
-    // Rules allow a non-member to change only memberIds (+1, themselves) and memberProfiles.
-    await updateDoc(h.ref, { memberIds: arrayUnion(u.uid), [`memberProfiles.${u.uid}`]: { name: profileName(u), role: "editor" } });
+/** Returns false when no household has this code. Runs on the server (joinHousehold function). */
+export async function joinHousehold(_u: User, code: string): Promise<boolean> {
+  const { getFunctions, httpsCallable } = await import("firebase/functions");
+  try {
+    await httpsCallable(getFunctions(app, "europe-west1"), "joinHousehold")({ code: code.trim().toUpperCase() });
+    return true;
+  } catch (e) {
+    if ((e as { code?: string }).code === "functions/not-found") return false;
+    throw e;
   }
-  await setDoc(doc(db, `users/${u.uid}`), {
-    email: u.email ?? "", displayName: u.displayName ?? null, householdIds: arrayUnion(h.id), activeHouseholdId: h.id, localeCode: lang,
-  }, { merge: true });
-  return true;
 }

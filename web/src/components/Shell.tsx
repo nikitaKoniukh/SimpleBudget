@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Icon, type IconName } from "./Icon";
@@ -15,6 +16,12 @@ export function Shell() {
   const { search } = useLocation();
   const month = new URLSearchParams(search).get("m");
   const keep = month ? `?m=${month}` : "";
+  const [writeError, setWriteError] = useState(false);
+  useEffect(() => {
+    const on = () => setWriteError(true);
+    window.addEventListener("sm:write-error", on);
+    return () => window.removeEventListener("sm:write-error", on);
+  }, []);
 
   const tab = (x: Tab) => (
     <NavLink key={x.to} to={{ pathname: x.to, search: keep }} end={x.to === "/"}
@@ -44,6 +51,12 @@ export function Shell() {
       </aside>
 
       <main className="mx-auto w-full max-w-[1100px] flex-1 px-4 pb-[calc(96px+env(safe-area-inset-bottom))] pt-[calc(14px+env(safe-area-inset-top))] lg:px-8 lg:pb-10 lg:pt-8">
+        {writeError && (
+          <div role="alert" className="mb-3 flex items-center justify-between gap-3 rounded-[14px] bg-over/15 px-4 py-3 text-sm font-semibold text-over-text">
+            {t("writeError")}
+            <button type="button" onClick={() => setWriteError(false)} className="shrink-0 text-xs underline">OK</button>
+          </div>
+        )}
         <Outlet />
       </main>
 

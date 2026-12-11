@@ -131,6 +131,12 @@ const monthOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padS
  * Writes are fire-and-forget: Firestore applies them to the local cache at once
  * (works offline) and syncs later, so the UI never waits for the network.
  */
+/** Fire-and-forget writes still report failures (e.g. permission denied) to the shell. */
+export function reportWriteErrors<T>(p: Promise<T>): Promise<T> {
+  p.catch((e) => window.dispatchEvent(new CustomEvent("sm:write-error", { detail: String((e as Error)?.message ?? e) })));
+  return p;
+}
+
 export function addTx(hid: string, uid: string, t: NewTx) {
   if (DEMO) { demo.demoTx.unshift({ id: `new${Date.now()}`, ...t, monthId: monthOf(t.date), tags: tagsFromNote(t.note), pending: true }); return Promise.resolve(); }
   const data: Raw = {
@@ -141,12 +147,12 @@ export function addTx(hid: string, uid: string, t: NewTx) {
   if (t.sourceId) data.sourceId = t.sourceId;
   if (t.debtId) { data.debtId = t.debtId; data.reducesBalance = true; }
   if (t.note?.trim()) data.note = t.note.trim();
-  return addDoc(collection(db, `households/${hid}/transactions`), data);
+  return reportWriteErrors(addDoc(collection(db, `households/${hid}/transactions`), data));
 }
 
 export function deleteTx(hid: string, id: string) {
   if (DEMO) { const k = demo.demoTx.findIndex((t) => t.id === id); if (k >= 0) demo.demoTx.splice(k, 1); return Promise.resolve(); }
-  return deleteDoc(doc(db, `households/${hid}/transactions/${id}`));
+  return reportWriteErrors(deleteDoc(doc(db, `households/${hid}/transactions/${id}`)));
 }
 
 export function updateTxNote(hid: string, id: string, note: string) {
@@ -173,8 +179,8 @@ export function createPeriod(hid: string, monthId: string, plan: Record<string, 
 /** amount in agorot; 0 removes the line. */
 export function setPlanAmount(hid: string, monthId: string, envelopeId: string, amount: number) {
   if (DEMO) { if (amount) demo.demoPeriod.plan[envelopeId] = { amount }; else delete demo.demoPeriod.plan[envelopeId]; return demoNoop(); }
-  return updateDoc(doc(db, `households/${hid}/periods/${monthId}`),
-    amount > 0 ? { [`plan.${envelopeId}.amount`]: Math.round(amount) } : { [`plan.${envelopeId}`]: deleteField() });
+  return reportWriteErrors(updateDoc(doc(db, `households/${hid}/periods/${monthId}`),
+    amount > 0 ? { [`plan.${envelopeId}.amount`]: Math.round(amount) } : { [`plan.${envelopeId}`]: deleteField() }));
 }
 
 export function addEnvelope(hid: string, groupId: string, name: string, order: number) {
@@ -229,7 +235,7 @@ export function updateTx(hid: string, id: string, t: NewTx) {
     if (x) Object.assign(x, { ...t, monthId: monthOf(t.date), tags: tagsFromNote(t.note) });
     return Promise.resolve();
   }
-  return updateDoc(doc(db, `households/${hid}/transactions/${id}`), data);
+  return reportWriteErrors(updateDoc(doc(db, `households/${hid}/transactions/${id}`), data));
 }
 
 // ---------- catalog management ----------

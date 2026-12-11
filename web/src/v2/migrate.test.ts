@@ -119,3 +119,15 @@ describe("selectWrites", () => {
     expect(selectWrites(docs, existing, true)).toHaveLength(6);
   });
 });
+
+import { billPaid } from "./view";
+describe("billPaid", () => {
+  const bill = { id: "b", name: "Электричество", amount: 48000, dayOfMonth: 14, envelopeId: "elec", active: true };
+  const tx = (p: Partial<import("./client").Tx>) => ({ id: "t", type: "expense" as const, amount: 0, date: new Date(), monthId: "2026-12", memberId: "u", tags: [], pending: false, ...p });
+  it("matches by subcategory and amount, or by name in the note", () => {
+    expect(billPaid(bill, [tx({ envelopeId: "elec", amount: 47000 })])).toBe(true);
+    expect(billPaid(bill, [tx({ envelopeId: "elec", amount: 10000 })])).toBe(false);
+    expect(billPaid(bill, [tx({ note: "оплатил электричество" , amount: 1 })])).toBe(true);
+    expect(billPaid(bill, [])).toBe(false);
+  });
+});

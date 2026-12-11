@@ -2,7 +2,7 @@ import { Link, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useSession } from "../data/session";
 import { useCatalog, useMonthTx, usePeriod, type Tx } from "../v2/client";
-import { groupRows, savingsPots, totals, upcoming } from "../v2/view";
+import { billPaid, groupRows, savingsPots, totals, upcoming } from "../v2/view";
 import { daysLeft, monthIdOf } from "../lib/month";
 import { ils } from "../lib/money";
 import { intlLocale } from "../i18n";
@@ -48,7 +48,8 @@ export function Home() {
   const varSpent = daily_.reduce((a, r) => a + r.spent, 0);
   const spentShare = varPlan > 0 ? Math.min(1, varSpent / varPlan) : 0;
   const budgets = rows.filter((r) => r.planned > 0).sort((a, b) => b.spent / b.planned - a.spent / a.planned).slice(0, 5);
-  const bills = isCurrent ? upcoming(cat.bills, today, 5).filter((b) => b.inDays <= 3) : [];
+  // Due within 3 days of this month and not paid yet (paid early → no reminder).
+  const bills = isCurrent ? upcoming(cat.bills, today, 10).filter((b) => b.inDays <= 3 && !(b.inDays < 28 && billPaid(b.bill, txs.data))) : [];
   const recent = [...txs.data].filter((x) => x.type !== "adjustment").sort((a, b) => b.date.getTime() - a.date.getTime()).slice(0, 5);
   const potsTotal = savingsPots(cat.groups, cat.envelopes).filter((p) => p.env.includeInTotal).reduce((a, p) => a + p.balance, 0);
   const debtsTotal = cat.debts.filter((d) => d.status === "active").reduce((a, d) => a + d.remaining, 0);

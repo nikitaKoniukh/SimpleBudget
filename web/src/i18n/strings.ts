@@ -34,6 +34,7 @@ export const ru = {
   prevMonth: "Предыдущий месяц",
   nextMonth: "Следующий месяц",
   add: "Добавить трату",
+  writeError: "Последнее изменение не сохранилось. Проверьте вход и попробуйте ещё раз.",
   soon: "Этот экран в работе.",
   noHousehold: "Аккаунт не состоит в семье. Войдите тем же Google-аккаунтом, что и в мобильном приложении.",
   add2: {
@@ -133,6 +134,7 @@ export const en: Strings = {
   prevMonth: "Previous month",
   nextMonth: "Next month",
   add: "Add expense",
+  writeError: "The last change wasn’t saved. Check you’re signed in and try again.",
   soon: "This screen is in progress.",
   noHousehold: "This account isn't in a household. Sign in with the same Google account as in the mobile app.",
   add2: {
@@ -230,6 +232,7 @@ export const he: Strings = {
   prevMonth: "החודש הקודם",
   nextMonth: "החודש הבא",
   add: "הוספת הוצאה",
+  writeError: "השינוי האחרון לא נשמר. בדקו שאתם מחוברים ונסו שוב.",
   soon: "המסך הזה בעבודה.",
   noHousehold: "החשבון לא משויך למשפחה. היכנסו עם אותו חשבון Google כמו באפליקציה.",
   add2: {
