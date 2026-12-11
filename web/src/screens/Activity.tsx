@@ -81,7 +81,7 @@ export function Activity() {
   };
   const members = [...(household?.memberIds ?? []), SHARED];
   const whoName = (uid: string) => uid === SHARED ? t("add2.shared") : memberName(uid, uid === firebaseUser?.uid ? firebaseUser.displayName ?? "" : "");
-  const chip = (on: boolean) => `h-[34px] rounded-[12px] px-3 text-[13px] ${on ? "bg-primary font-semibold text-on-primary" : "bg-white/70 text-ink"}`;
+  const chip = (on: boolean) => `h-[34px] shrink-0 rounded-full px-3.5 text-[13px] ${on ? "bg-primary font-semibold text-on-primary" : "bg-white/70 text-ink"}`;
 
   return (
     <div className="flex flex-col gap-3">
@@ -99,7 +99,7 @@ export function Activity() {
         {q && <button type="button" onClick={() => setQ("")} className="text-sm font-semibold text-primary">{t("act.clear")}</button>}
       </label>
 
-      <div className="flex flex-wrap gap-1.5">
+      <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-0.5 [scrollbar-width:none] lg:mx-0 lg:flex-wrap lg:px-0">
         <button type="button" aria-pressed={!who} onClick={() => setWho(null)} className={chip(!who)}>{t("act.all")}</button>
         {members.map((uid) => (
           <button key={uid} type="button" aria-pressed={who === uid} onClick={() => setWho(who === uid ? null : uid)} className={chip(who === uid)}>{whoName(uid)}</button>
@@ -152,9 +152,7 @@ export function Activity() {
                 <div key={x.id} className={i < d.items.length - 1 ? "border-b border-ink/5" : ""}>
                   <button type="button" onClick={() => { setOpen(isOpen ? null : x.id); setArmed(null); }} aria-expanded={isOpen}
                     className="flex w-full items-center gap-3 py-2.5 text-start">
-                    <span className="grid size-9 shrink-0 place-items-center rounded-full" style={{ background: x.type === "income" ? "#e8f0eb" : color }}>
-                      {x.type === "income" && <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#3d7a5f" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" /></svg>}
-                    </span>
+                    <span className="size-2.5 shrink-0 rounded-full" style={{ background: color }} />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-medium">{title}</span>
                       <span className="block truncate text-xs text-muted">
@@ -170,7 +168,7 @@ export function Activity() {
                     </span>
                   </button>
                   {isOpen && (
-                    <div className="flex items-center justify-between gap-3 pb-3 ps-12">
+                    <div className="flex items-center justify-between gap-3 pb-3 ps-[22px]">
                       <span className="text-xs text-muted">
                         {x.date.toLocaleString(loc, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
                       </span>

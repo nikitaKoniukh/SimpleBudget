@@ -43,7 +43,7 @@ function InlineAdd({ label, onAdd, children }: { label: string; onAdd: (name: st
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   if (!open) {
-    return <button type="button" onClick={() => setOpen(true)} className="h-10 text-start text-[13px] font-semibold text-primary">{label}</button>;
+    return <button type="button" onClick={() => setOpen(true)} className="h-9 text-start text-xs font-semibold text-muted hover:text-primary">{label}</button>;
   }
   const submit = () => { if (name.trim()) { onAdd(name); setName(""); setOpen(false); } };
   return (
@@ -102,7 +102,7 @@ export function Plan() {
 
   return (
     <div className="flex flex-col gap-3">
-      <MonthHeader monthId={monthId} setMonthId={setMonthId} title={t("plan.title")} />
+      <MonthHeader monthId={monthId} setMonthId={setMonthId} />
 
       {period.loading || cat.loading ? (
         <p className="panel p-5 text-muted">{t("loading")}</p>
@@ -144,7 +144,6 @@ export function Plan() {
                   <div className="flex items-center gap-2.5 pb-1.5 pt-2.5">
                     <span className="size-7 shrink-0 rounded-full" style={{ background: g.color }} />
                     <h2 className="min-w-0 flex-1 truncate text-[15px] font-bold">{g.name}</h2>
-                    <span className="rounded-[8px] bg-mint px-2 py-0.5 text-[11px] font-semibold">{t(`plan.kind_${g.kind}`)}</span>
                     <span className="num text-sm font-bold">{ils(sum, loc, { symbol: false })}</span>
                   </div>
                   {envs.map((e) => {

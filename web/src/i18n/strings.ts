@@ -5,7 +5,14 @@ export const ru = {
   signOut: "Выйти из аккаунта",
   signInError: "Не получилось войти. Попробуйте ещё раз.",
   loading: "Загрузка…",
-  nav: { home: "Главная", activity: "Операции", stats: "Статистика", pots: "Копилки", plan: "План", settings: "Настройки" },
+  nav: { home: "Главная", activity: "Операции", stats: "Статистика", pots: "Копилки", plan: "План", settings: "Настройки", budget: "Бюджет" },
+  h2: {
+    canToday: "Можно потратить сегодня", everyday: "Повседневные траты", leftMonth: "Осталось на месяц", days: "ещё {{count}} дн.", overMonth: "Перерасход за месяц",
+    onTrack: "Идёте в графике", ahead: "Тратите быстрее плана", slow: "Тратите медленнее плана", today: "сегодня",
+    income: "Доход", spent: "Расход", saved: "Отложено", attention: "Внимание", budgets: "Бюджеты", all: "Все",
+    recent: "Последние операции", capital: "Копилки {{pots}} · Долги {{debts}}", over: "перерасход {{amount}}",
+    billSoon: "{{name}} · {{when}}", pastMonth: "Итоги месяца", noPlanHint: "Задайте план месяца, чтобы видеть бюджеты.", setPlan: "Задать план",
+  },
   home: {
     left: "Осталось на месяц",
     over: "Перерасход за месяц",
@@ -47,7 +54,7 @@ export const ru = {
   plan: {
     title: "План месяца", allocated: "Распределено", of: "из {{amount}}", free: "Свободно {{amount}}", overPlan: "План больше дохода на {{amount}}",
     noPlan: "Плана на этот месяц ещё нет.", copyFrom: "Скопировать план: {{month}}", empty: "Пустой план",
-    lastMonth: "в прошлом месяце {{amount}}", avg3: "в среднем {{amount}}",
+    lastMonth: "прошлый месяц {{amount}}", avg3: "среднее {{amount}}",
     addEnvelope: "+ Подкатегория", addGroup: "+ Категория", name: "Название", add: "Добавить", cancel: "Отмена",
     kind_monthly: "Ежемесячные", kind_spend: "Траты", kind_savings: "Копилки", archive: "В архив", income: "доход месяца",
   },
@@ -88,7 +95,14 @@ export const en: Strings = {
   signOut: "Sign out",
   signInError: "Couldn't sign in. Please try again.",
   loading: "Loading…",
-  nav: { home: "Home", activity: "Activity", stats: "Statistics", pots: "Savings", plan: "Plan", settings: "Settings" },
+  nav: { home: "Home", activity: "Activity", stats: "Statistics", pots: "Savings", plan: "Plan", settings: "Settings", budget: "Budget" },
+  h2: {
+    canToday: "You can spend today", everyday: "Everyday spending", leftMonth: "Left this month", days: "{{count}} days to go", overMonth: "Over this month",
+    onTrack: "On track", ahead: "Spending faster than planned", slow: "Spending slower than planned", today: "today",
+    income: "Income", spent: "Spent", saved: "Saved", attention: "Needs attention", budgets: "Budgets", all: "All",
+    recent: "Recent", capital: "Savings {{pots}} · Debts {{debts}}", over: "over by {{amount}}",
+    billSoon: "{{name}} · {{when}}", pastMonth: "Month summary", noPlanHint: "Set a month plan to see budgets.", setPlan: "Set plan",
+  },
   home: {
     left: "Left this month",
     over: "Over this month",
@@ -130,7 +144,7 @@ export const en: Strings = {
   plan: {
     title: "Month plan", allocated: "Allocated", of: "of {{amount}}", free: "Free {{amount}}", overPlan: "Plan exceeds income by {{amount}}",
     noPlan: "No plan for this month yet.", copyFrom: "Copy plan from {{month}}", empty: "Empty plan",
-    lastMonth: "last month {{amount}}", avg3: "average {{amount}}",
+    lastMonth: "last month {{amount}}", avg3: "avg {{amount}}",
     addEnvelope: "+ Subcategory", addGroup: "+ Category", name: "Name", add: "Add", cancel: "Cancel",
     kind_monthly: "Monthly", kind_spend: "Spending", kind_savings: "Savings", archive: "Archive", income: "month income",
   },
@@ -169,7 +183,14 @@ export const he: Strings = {
   signOut: "התנתקות",
   signInError: "הכניסה נכשלה. נסו שוב.",
   loading: "טוען…",
-  nav: { home: "ראשי", activity: "פעולות", stats: "סטטיסטיקה", pots: "חסכונות", plan: "תכנון", settings: "הגדרות" },
+  nav: { home: "ראשי", activity: "פעולות", stats: "סטטיסטיקה", pots: "חסכונות", plan: "תכנון", settings: "הגדרות", budget: "תקציב" },
+  h2: {
+    canToday: "אפשר להוציא היום", everyday: "הוצאות שוטפות", leftMonth: "נשאר החודש", days: "עוד {{count}} ימים", overMonth: "חריגה החודש",
+    onTrack: "בקצב התכנון", ahead: "מוציאים מהר מהתכנון", slow: "מוציאים לאט מהתכנון", today: "היום",
+    income: "הכנסות", spent: "הוצאות", saved: "נחסך", attention: "דורש תשומת לב", budgets: "תקציבים", all: "הכול",
+    recent: "פעולות אחרונות", capital: "חסכונות {{pots}} · חובות {{debts}}", over: "חריגה {{amount}}",
+    billSoon: "{{name}} · {{when}}", pastMonth: "סיכום החודש", noPlanHint: "הגדירו תכנון חודשי כדי לראות תקציבים.", setPlan: "הגדרת תכנון",
+  },
   home: {
     left: "נשאר החודש",
     over: "חריגה החודש",

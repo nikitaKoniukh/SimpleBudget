@@ -10,6 +10,9 @@ const paths = {
   fwd: "M9 6l6 6-6 6",
   bell: "M6 8a6 6 0 1112 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 004 0",
   search: "M11 18a7 7 0 100-14 7 7 0 000 14zM20 20l-3.5-3.5",
+  pie: "M12 3a9 9 0 109 9h-9zM15 3.5A9 9 0 0120.5 9H15z",
+  chevron: "M9 6l6 6-6 6",
+  alert: "M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z",
 } as const;
 
 export type IconName = keyof typeof paths;

@@ -1,21 +1,33 @@
 import { Link, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useSession } from "../data/session";
-import { useCatalog, useMonthTx, usePeriod } from "../v2/client";
+import { useCatalog, useMonthTx, usePeriod, type Tx } from "../v2/client";
 import { groupRows, savingsPots, totals, upcoming } from "../v2/view";
 import { perDay } from "../lib/budget";
-import { daysLeft } from "../lib/month";
+import { daysInMonth, daysLeft, monthIdOf } from "../lib/month";
 import { ils } from "../lib/money";
 import { intlLocale } from "../i18n";
 import { useMonthParam } from "../lib/useMonthParam";
 import { Icon } from "../components/Icon";
 import { MonthHeader } from "../components/MonthHeader";
+import { SHARED } from "../v2/schema";
+
+const OUT = new Set(["expense", "deposit", "loanPayment"]);
+
+function SectionHead({ title, to, label }: { title: string; to?: { pathname: string; search: string }; label?: string }) {
+  return (
+    <div className="flex items-center justify-between px-1 pb-2">
+      <h2 className="text-[15px] font-bold">{title}</h2>
+      {to && <Link to={to} className="flex items-center text-[13px] font-semibold text-primary no-underline">{label}<Icon name="chevron" size={16} stroke={2} className="rtl:rotate-180" /></Link>}
+    </div>
+  );
+}
 
 export function Home() {
   const { t, i18n } = useTranslation();
   const loc = intlLocale(i18n.language);
   const { search } = useLocation();
-  const { household } = useSession();
+  const { household, memberName, firebaseUser } = useSession();
   const hid = household?.id ?? null;
   const [monthId, setMonthId] = useMonthParam();
   const cat = useCatalog(hid);
@@ -23,138 +35,162 @@ export function Home() {
   const period = usePeriod(hid, monthId);
 
   const today = new Date();
+  const isCurrent = monthId === monthIdOf(today);
   const tot = totals(txs.data, cat.envelopes);
   const left = daysLeft(monthId, today);
-  const daily = perDay(tot.remaining, left);
-  const rows = groupRows(cat.groups, cat.envelopes, txs.data, period.data);
-  const bills = left > 0 ? upcoming(cat.bills, today, 3) : [];
-  const pots = savingsPots(cat.groups, cat.envelopes).filter((p) => p.balance > 0 || p.env.target).slice(0, 4);
-  const debts = cat.debts.filter((d) => d.status === "active" && d.remaining > 0);
+  const daily = isCurrent ? perDay(tot.remaining, left) : null;
   const over = tot.remaining < 0;
-  const spentPct = tot.income > 0 ? Math.min(100, (tot.spent / tot.income) * 100) : 0;
-  const otherPct = tot.income > 0 ? Math.min(100 - spentPct, ((tot.saved + tot.debtPaid) / tot.income) * 100) : 0;
+  const elapsed = isCurrent ? (today.getDate() - 0.5) / daysInMonth(monthId) : monthId < monthIdOf(today) ? 1 : 0;
+  const rows = groupRows(cat.groups, cat.envelopes, txs.data, period.data)
+    // Fixed monthly bills are paid in one go: being near 100% early is normal, only "over" matters.
+    .map((r) => (r.group.kind === "monthly" && r.state === "warn" ? { ...r, state: "ok" as const } : r));
+  // Pace = everyday spending (groups of kind "spend") against the share of the month gone by.
+  const daily_ = rows.filter((r) => r.group.kind === "spend");
+  const varPlan = daily_.reduce((a, r) => a + r.planned, 0);
+  const varSpent = daily_.reduce((a, r) => a + r.spent, 0);
+  const spentShare = varPlan > 0 ? Math.min(1, varSpent / varPlan) : 0;
+  const pace = !isCurrent || varPlan === 0 ? null : spentShare - elapsed > 0.08 ? "ahead" : spentShare - elapsed < -0.08 ? "slow" : "onTrack";
+  const budgets = rows.filter((r) => r.planned > 0).sort((a, b) => b.spent / b.planned - a.spent / a.planned).slice(0, 5);
+  const bills = isCurrent ? upcoming(cat.bills, today, 5).filter((b) => b.inDays <= 3) : [];
+  const recent = [...txs.data].filter((x) => x.type !== "adjustment").sort((a, b) => b.date.getTime() - a.date.getTime()).slice(0, 5);
+  const potsTotal = savingsPots(cat.groups, cat.envelopes).filter((p) => p.env.includeInTotal).reduce((a, p) => a + p.balance, 0);
+  const debtsTotal = cat.debts.filter((d) => d.status === "active").reduce((a, d) => a + d.remaining, 0);
   const loading = cat.loading || txs.loading || period.loading;
-  const empty = !loading && !period.data && txs.data.length === 0;
+
+  const names = new Map<string, string>([...cat.envelopes, ...cat.sources, ...cat.debts].map((x) => [x.id, x.name] as [string, string]));
+  const envGroup = new Map(cat.envelopes.map((e) => [e.id, e.groupId]));
+  const groupColor = new Map(cat.groups.map((g) => [g.id, g.color]));
+  const keep = search;
+  const whoName = (uid: string) => uid === SHARED ? t("add2.shared") : memberName(uid, uid === firebaseUser?.uid ? firebaseUser.displayName ?? "" : "");
+
+  const row = (x: Tx) => {
+    const ref = names.get(x.envelopeId ?? x.sourceId ?? x.debtId ?? "") ?? t(`act.t_${x.type}`);
+    const title = x.note?.replace(/#[\p{L}\p{N}_-]+/gu, "").trim() || ref;
+    const color = x.type === "income" ? "#3d7a5f" : groupColor.get(envGroup.get(x.envelopeId ?? "") ?? "") ?? "#d7d2c8";
+    return (
+      <Link key={x.id} to={{ pathname: "/add", search: `?edit=${x.id}` }} className="flex items-center gap-3 py-2.5 text-ink no-underline">
+        <span className="size-2.5 shrink-0 rounded-full" style={{ background: color }} />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm">{title}</span>
+          <span className="block truncate text-xs text-muted">{ref !== title ? `${ref} · ` : ""}{whoName(x.memberId)}</span>
+        </span>
+        <span className={`num shrink-0 text-sm font-semibold ${x.type === "income" ? "text-primary" : ""}`}>
+          {ils(x.type === "income" ? x.amount : OUT.has(x.type) ? -x.amount : x.amount, loc, { sign: x.type === "income", symbol: false })}
+        </span>
+      </Link>
+    );
+  };
 
   return (
-    <div className="flex flex-col gap-3.5">
+    <div className="flex flex-col gap-4">
       <MonthHeader monthId={monthId} setMonthId={setMonthId} />
+
       {loading ? (
-        <p className="panel p-5 text-muted">{t("loading")}</p>
-      ) : empty ? (
-        <section className="panel p-5">
-          <p className="font-semibold">{t("home.noMonth")}</p>
-          <p className="mt-1 text-sm text-muted">{t("home.noMonthHint")}</p>
-        </section>
+        <div className="panel h-48 animate-pulse" />
       ) : (
-        <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-start">
-          <div className="flex flex-col gap-3.5">
-            <section className="panel flex flex-col gap-3 p-[18px]">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <div className="text-[13px] font-medium text-muted">{over ? t("home.over") : t("home.left")}</div>
-                  <div className={`num mt-0.5 font-display text-[40px] font-bold leading-tight tracking-[-1px] ${over ? "text-over-text" : "text-primary"}`}>
-                    {ils(tot.remaining, loc)}
-                  </div>
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:items-start">
+          <div className="flex flex-col gap-4">
+            {/* Hero: one number to act on */}
+            <section className="panel p-5">
+              <div className="text-[13px] font-medium text-muted">
+                {over ? t("h2.overMonth") : daily !== null ? t("h2.canToday") : isCurrent ? t("h2.leftMonth") : t("h2.pastMonth")}
+              </div>
+              <div className={`num mt-1 font-display text-[46px] font-bold leading-none tracking-[-1.5px] ${over ? "text-over-text" : "text-primary"}`}>
+                {ils(over ? -tot.remaining : daily !== null ? Math.floor(daily / 100) * 100 : tot.remaining, loc)}
+              </div>
+              {daily !== null && !over && (
+                <div className="num mt-2 text-sm text-muted">
+                  {t("h2.leftMonth")} <b className="font-semibold text-ink">{ils(tot.remaining, loc)}</b> · {t("h2.days", { count: left })}
                 </div>
-                {daily !== null && (
-                  <div className="rounded-[12px] bg-mint px-2.5 py-2 text-end">
-                    <div className="num text-[17px] font-bold">{ils(Math.floor(daily / 100) * 100, loc)}</div>
-                    <div className="text-[11px] font-medium text-muted">{t("home.perDay", { count: left })}</div>
+              )}
+
+              {varPlan > 0 && (<>
+              <div className="num mt-5 flex items-baseline justify-between text-xs text-muted">
+                <span>{t("h2.everyday")}</span>
+                <span><b className="font-semibold text-ink">{ils(varSpent, loc, { symbol: false })}</b> / {ils(varPlan, loc)}</span>
+              </div>
+              <div className="relative mt-2 h-2.5 rounded-full bg-mint" aria-hidden="true">
+                <div className={`h-full rounded-full ${varSpent > varPlan || pace === "ahead" ? "bg-over" : "bg-primary"}`} style={{ width: `${spentShare * 100}%` }} />
+                {isCurrent && (
+                  <div className="absolute -top-1 flex -translate-x-1/2 flex-col items-center rtl:translate-x-1/2" style={{ insetInlineStart: `${elapsed * 100}%` }}>
+                    <div className="h-[18px] w-0.5 rounded bg-ink/60" />
+                    <span className="mt-0.5 text-[10px] font-semibold text-muted">{t("h2.today")}</span>
                   </div>
                 )}
               </div>
-              <div className="flex h-2 overflow-hidden rounded bg-mint" aria-hidden="true">
-                <div className={over ? "bg-over" : "bg-primary"} style={{ width: `${over ? 100 : spentPct}%` }} />
-                {!over && <div className="bg-[#9cc5b0]" style={{ width: `${otherPct}%` }} />}
+              <div className={`flex items-center text-xs ${isCurrent ? "mt-6" : "mt-2"}`}>
+                {pace && (
+                  <span className={`rounded-full px-2.5 py-1 font-semibold ${pace === "ahead" ? "bg-over/15 text-over-text" : "bg-mint text-primary-dark"}`}>{t(`h2.${pace}`)}</span>
+                )}
               </div>
-              <div className="grid grid-cols-3 gap-1.5">
-                {([[t("home.income"), tot.income], [t("home.spent"), tot.spent], [t("home.saved"), tot.saved]] as const).map(([label, v]) => (
-                  <div key={label} className="rounded-[10px] bg-mint/70 px-2.5 py-2">
-                    <div className="text-[11px] font-semibold text-muted">{label}</div>
-                    <div className="num mt-0.5 whitespace-nowrap text-[15px] font-semibold">{ils(Math.round(v / 100) * 100, loc)}</div>
+              </>)}
+
+              <dl className="num mt-4 grid grid-cols-3 gap-2 border-t border-ink/5 pt-3.5">
+                {([["h2.income", tot.income], ["h2.spent", tot.spent], ["h2.saved", tot.saved]] as const).map(([k, v]) => (
+                  <div key={k}>
+                    <dt className="text-[11px] font-semibold text-muted">{t(k)}</dt>
+                    <dd className="mt-0.5 whitespace-nowrap text-[15px] font-semibold">{ils(Math.round(v / 100) * 100, loc, { symbol: false })}</dd>
                   </div>
                 ))}
-              </div>
+              </dl>
             </section>
 
+            {/* Only what needs action */}
             {bills.length > 0 && (
-              <section className="-mx-4 flex gap-2 overflow-x-auto px-4 lg:mx-0 lg:flex-wrap lg:px-0">
+              <section className="panel px-4 py-1">
+                <div className="flex items-center gap-2 pt-3 text-[13px] font-bold text-warn-text"><Icon name="alert" size={16} stroke={2} />{t("h2.attention")}</div>
                 {bills.map(({ bill, inDays }) => (
-                  <div key={bill.id} className={`flex shrink-0 items-center gap-2 rounded-[12px] px-3 py-2 text-[13px] ${inDays <= 3 ? "bg-warn/15" : "bg-white/70"}`}>
-                    {inDays <= 3 && <Icon name="bell" size={16} stroke={2} className="text-warn-text" />}
-                    <span className={`font-semibold ${inDays <= 3 ? "text-warn-text" : ""}`}>
-                      {bill.name} · {inDays === 0 ? t("home.dueToday") : t("home.dueIn", { count: inDays })}
-                    </span>
-                    <span className="num">{ils(bill.amount, loc)}</span>
-                  </div>
+                  <Link key={bill.id} to={{ pathname: "/settings/bills", search: `?id=${bill.id}` }} state={{ from: "/" }}
+                    className="flex items-center justify-between gap-3 py-2.5 text-sm text-ink no-underline">
+                    <span className="truncate">{t("h2.billSoon", { name: bill.name, when: inDays === 0 ? t("home.dueToday") : t("home.dueIn", { count: inDays }) })}</span>
+                    <span className="num shrink-0 font-semibold">{ils(bill.amount, loc)}</span>
+                  </Link>
                 ))}
               </section>
             )}
 
-            {(pots.length > 0 || debts.length > 0) && (
-              <section className="grid grid-cols-2 gap-2">
-                {pots.map((p) => (
-                  <Link key={p.env.id} to={{ pathname: "/pots", search }} className="panel rounded-[16px] p-3 text-ink no-underline">
-                    <div className="truncate text-xs font-semibold text-muted">{p.env.name}</div>
-                    <div className="num mt-1 text-base font-bold">{ils(p.balance, loc)}</div>
-                    {p.progress !== undefined && (
-                      <>
-                        <div className="mt-2 h-1 rounded-sm bg-mint"><div className="h-full rounded-sm bg-[#ffb74d]" style={{ width: `${p.progress * 100}%` }} /></div>
-                        <div className="num mt-1.5 text-[11px] text-muted">{t("home.ofTarget", { pct: Math.round(p.progress * 100), target: ils(p.env.target!, loc) })}</div>
-                      </>
-                    )}
-                  </Link>
-                ))}
-                {debts.map((d) => {
-                  const pr = d.kind === "installment" && d.totalInstallments ? d.paidInstallments / d.totalInstallments
-                    : d.original > 0 ? 1 - d.remaining / d.original : null;
+            <Link to={{ pathname: "/pots", search: keep }} className="panel flex items-center justify-between px-4 py-3.5 text-sm text-ink no-underline">
+              <span className="num">{t("h2.capital", { pots: ils(potsTotal, loc), debts: ils(debtsTotal, loc) })}</span>
+              <Icon name="chevron" size={18} stroke={2} className="text-muted rtl:rotate-180" />
+            </Link>
+          </div>
+
+          <div className="flex flex-col gap-4">
+            <section>
+              <SectionHead title={t("h2.budgets")} to={{ pathname: "/budget", search: keep }} label={t("h2.all")} />
+              <div className="panel px-4 py-1.5">
+                {budgets.length === 0 ? (
+                  <div className="flex items-center justify-between gap-3 py-3">
+                    <span className="text-sm text-muted">{t("h2.noPlanHint")}</span>
+                    <Link to={{ pathname: "/budget", search: keep }} className="shrink-0 rounded-[12px] bg-primary px-3 py-2 text-[13px] font-semibold text-on-primary no-underline">{t("h2.setPlan")}</Link>
+                  </div>
+                ) : budgets.map((r) => {
+                  const pct = Math.min(1, r.spent / r.planned);
+                  const leftAmt = r.planned - r.spent;
                   return (
-                    <Link key={d.id} to={{ pathname: "/pots", search }} className="panel rounded-[16px] p-3 text-ink no-underline">
-                      <div className="truncate text-xs font-semibold text-muted">{d.name}</div>
-                      <div className="num mt-1 text-base font-bold">{ils(d.remaining, loc)}</div>
-                      {pr !== null && <div className="mt-2 h-1 rounded-sm bg-[#f1e3e0]"><div className="h-full rounded-sm bg-[#e57373]" style={{ width: `${Math.min(1, pr) * 100}%` }} /></div>}
-                      {d.kind === "installment" && d.totalInstallments ? (
-                        <div className="num mt-1.5 text-[11px] text-muted">{t("home.ofPayments", { paid: d.paidInstallments, total: d.totalInstallments })}</div>
-                      ) : null}
+                    <Link key={r.group.id} to={{ pathname: "/activity", search: `?g=${r.group.id}` }} className="block py-2.5 text-ink no-underline">
+                      <div className="flex items-baseline justify-between gap-2 text-sm">
+                        <span className="flex min-w-0 items-center gap-2"><span className="size-2.5 shrink-0 rounded-full" style={{ background: r.group.color }} /><span className="truncate">{r.group.name}</span></span>
+                        <span className={`num shrink-0 text-[13px] ${leftAmt < 0 ? "font-semibold text-over-text" : "text-muted"}`}>
+                          {leftAmt < 0 ? t("h2.over", { amount: ils(-leftAmt, loc) }) : `${ils(leftAmt, loc)}`}
+                        </span>
+                      </div>
+                      <div className="mt-1.5 h-1.5 rounded-full bg-mint">
+                        <div className={`h-full rounded-full ${r.state === "over" ? "bg-over" : r.state === "warn" ? "bg-warn" : "bg-primary"}`} style={{ width: `${pct * 100}%` }} />
+                      </div>
                     </Link>
                   );
                 })}
+              </div>
+            </section>
+
+            {recent.length > 0 && (
+              <section>
+                <SectionHead title={t("h2.recent")} to={{ pathname: "/activity", search: keep }} label={t("h2.all")} />
+                <div className="panel divide-y divide-ink/5 px-4 py-0.5">{recent.map(row)}</div>
               </section>
             )}
           </div>
-
-          <section className="panel px-3.5 py-1.5">
-            <div className="flex items-center justify-between px-0.5 pb-1 pt-2">
-              <h2 className="text-[15px] font-bold">{t("home.envelopes")}</h2>
-              <Link to={{ pathname: "/plan", search }} className="text-[13px] font-semibold text-primary no-underline">{t("home.plan")}</Link>
-            </div>
-            {rows.map((r, i) => {
-              const pct = r.planned > 0 ? Math.min(100, (r.spent / r.planned) * 100) : 100;
-              const isOver = r.state === "over";
-              return (
-                <Link key={r.group.id} to={{ pathname: "/activity", search: `?g=${r.group.id}${search ? "&" + search.slice(1) : ""}` }}
-                  className={`flex items-center gap-3 py-2.5 text-ink no-underline ${i < rows.length - 1 ? "border-b border-ink/5" : ""}`}>
-                  <div className="size-9 shrink-0 rounded-full" style={{ background: r.group.color }} />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex justify-between gap-2 text-sm">
-                      <span className={`truncate ${isOver ? "font-semibold text-over-text" : ""}`}>{r.group.name}</span>
-                      <span className="num shrink-0">
-                        <b className={`font-semibold ${isOver ? "text-over-text" : ""}`}>{ils(r.spent, loc, { symbol: false })}</b>
-                        <span className="text-muted"> / {ils(r.planned, loc)}</span>
-                      </span>
-                    </div>
-                    <div className="mt-[7px] flex items-center gap-2">
-                      <div className="h-[5px] flex-1 rounded-[3px] bg-mint">
-                        <div className={`h-full rounded-[3px] ${isOver ? "bg-over" : r.state === "warn" ? "bg-warn" : "bg-primary"}`} style={{ width: `${pct}%` }} />
-                      </div>
-                      {isOver && <span className="num text-[11px] font-bold text-over-text">{t("home.overBy", { amount: ils(r.spent - r.planned, loc, { symbol: false }) })}</span>}
-                    </div>
-                  </div>
-                </Link>
-              );
-            })}
-          </section>
         </div>
       )}
       {(cat.error || txs.error) && <p role="alert" className="text-sm text-over-text">{(cat.error ?? txs.error)!.message}</p>}

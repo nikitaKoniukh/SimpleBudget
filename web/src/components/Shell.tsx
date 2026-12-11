@@ -3,22 +3,26 @@ import { useTranslation } from "react-i18next";
 import { Icon, type IconName } from "./Icon";
 import { useSession } from "../data/session";
 
-const tabs: { to: string; icon: IconName; key: string }[] = [
-  { to: "/", icon: "home", key: "nav.home" },
-  { to: "/activity", icon: "list", key: "nav.activity" },
-  { to: "/stats", icon: "chart", key: "nav.stats" },
-  { to: "/pots", icon: "pig", key: "nav.pots" },
-];
-const extra: { to: string; icon: IconName; key: string }[] = [
-  { to: "/plan", icon: "plan", key: "nav.plan" },
-  { to: "/settings", icon: "gear", key: "nav.settings" },
-];
+type Tab = { to: string; icon: IconName; key: string };
+const left: Tab[] = [{ to: "/", icon: "home", key: "nav.home" }, { to: "/activity", icon: "list", key: "nav.activity" }];
+const right: Tab[] = [{ to: "/budget", icon: "pie", key: "nav.budget" }, { to: "/pots", icon: "pig", key: "nav.pots" }];
+const side: Tab[] = [...left, ...right, { to: "/settings", icon: "gear", key: "nav.settings" }];
 
-/** Bottom tabs + FAB on phones, side menu on wide screens. */
+/** Phone: tab bar with the add button built in (nothing floats over content). Wide: side menu. */
 export function Shell() {
   const { t } = useTranslation();
   const { household } = useSession();
-  const { search } = useLocation(); // keep ?m=yyyy-MM when switching tabs
+  const { search } = useLocation();
+  const month = new URLSearchParams(search).get("m");
+  const keep = month ? `?m=${month}` : "";
+
+  const tab = (x: Tab) => (
+    <NavLink key={x.to} to={{ pathname: x.to, search: keep }} end={x.to === "/"}
+      className={({ isActive }) => `flex min-h-12 flex-col items-center justify-center gap-0.5 text-[11px] ${isActive ? "font-semibold text-primary" : "font-medium text-muted"}`}>
+      <Icon name={x.icon} size={23} />
+      {t(x.key)}
+    </NavLink>
+  );
 
   return (
     <div className="min-h-full lg:flex">
@@ -27,39 +31,33 @@ export function Shell() {
           <div className="font-display text-2xl font-semibold tracking-tight">SyncMonth</div>
           <div className="text-sm text-muted">{household?.name}</div>
         </div>
-        {[...tabs, ...extra].map((tab) => (
-          <NavLink key={tab.to} to={{ pathname: tab.to, search }} end={tab.to === "/"}
-            className={({ isActive }) =>
-              `flex h-11 items-center gap-3 rounded-[14px] px-3 text-[15px] ${isActive ? "bg-white/80 font-semibold text-primary" : "text-ink hover:bg-white/50"}`}>
-            <Icon name={tab.icon} />
-            {t(tab.key)}
+        {side.map((x) => (
+          <NavLink key={x.to} to={{ pathname: x.to, search: keep }} end={x.to === "/"}
+            className={({ isActive }) => `flex h-11 items-center gap-3 rounded-[14px] px-3 text-[15px] ${isActive ? "bg-white/80 font-semibold text-primary" : "text-ink hover:bg-white/50"}`}>
+            <Icon name={x.icon} />{t(x.key)}
           </NavLink>
         ))}
-        <NavLink to={{ pathname: "/add", search }}
+        <NavLink to={{ pathname: "/add", search: keep }}
           className="mt-4 flex h-12 items-center justify-center gap-2 rounded-[16px] bg-primary font-semibold text-on-primary">
-          <Icon name="plus" stroke={2.2} />
-          {t("add")}
+          <Icon name="plus" stroke={2.2} />{t("add")}
         </NavLink>
       </aside>
 
-      <main className="mx-auto w-full max-w-[1100px] flex-1 px-4 pb-32 pt-5 lg:px-8 lg:pb-10 lg:pt-8">
+      <main className="mx-auto w-full max-w-[1100px] flex-1 px-4 pb-[calc(96px+env(safe-area-inset-bottom))] pt-[calc(14px+env(safe-area-inset-top))] lg:px-8 lg:pb-10 lg:pt-8">
         <Outlet />
       </main>
 
-      <NavLink to={{ pathname: "/add", search }} aria-label={t("add")}
-        className="fixed bottom-[calc(96px+env(safe-area-inset-bottom))] end-4 grid size-[60px] place-items-center rounded-[20px] bg-primary text-on-primary shadow-[0_4px_12px_rgba(61,122,95,0.35)] lg:hidden">
-        <Icon name="plus" size={26} stroke={2.2} />
-      </NavLink>
-
-      <nav className="fixed inset-x-0 bottom-0 grid grid-cols-4 border-t border-ink/5 bg-white/85 px-2 pt-2 pb-[calc(12px+env(safe-area-inset-bottom))] backdrop-blur-md lg:hidden">
-        {tabs.map((tab) => (
-          <NavLink key={tab.to} to={{ pathname: tab.to, search }} end={tab.to === "/"}
-            className={({ isActive }) =>
-              `flex min-h-11 flex-col items-center gap-0.5 text-[11px] ${isActive ? "font-semibold text-primary" : "font-medium text-muted"}`}>
-            <Icon name={tab.icon} />
-            {t(tab.key)}
-          </NavLink>
-        ))}
+      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-ink/5 bg-white/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden">
+        <div className="mx-auto grid h-16 max-w-[520px] grid-cols-5 items-center px-1">
+          {left.map(tab)}
+          <div className="grid place-items-center">
+            <NavLink to={{ pathname: "/add", search: keep }} aria-label={t("add")}
+              className="grid size-[52px] -translate-y-2 place-items-center rounded-[18px] bg-primary text-on-primary shadow-[0_6px_16px_rgba(61,122,95,0.35)] active:scale-95">
+              <Icon name="plus" size={26} stroke={2.3} />
+            </NavLink>
+          </div>
+          {right.map(tab)}
+        </div>
       </nav>
     </div>
   );
