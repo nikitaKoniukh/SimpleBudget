@@ -1,6 +1,12 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    // Cutover switch: set to false on migration day. v1 (Flutter) collections become
+    // read-only; the web app only writes v2 collections. See docs/SCHEMA_V2.md.
+    function v1Writable() {
+      return true;
+    }
+
     function signedIn() {
       return request.auth != null;
     }
@@ -106,62 +112,127 @@ service cloud.firestore {
 
       match /categories/{docId} {
         allow read: if isMember(householdId);
-        allow write: if isPlanEditor(householdId);
+        allow write: if v1Writable() && isPlanEditor(householdId);
       }
       match /subcategories/{docId} {
         allow read: if isMember(householdId);
-        allow write: if isPlanEditor(householdId);
+        allow write: if v1Writable() && isPlanEditor(householdId);
       }
       match /recurringBills/{docId} {
         allow read: if isMember(householdId);
-        allow write: if isPlanEditor(householdId);
+        allow write: if v1Writable() && isPlanEditor(householdId);
       }
       match /loans/{docId} {
         allow read: if isMember(householdId);
-        allow create, delete: if isPlanEditor(householdId);
+        allow create, delete: if v1Writable() && isPlanEditor(householdId);
         // Members may update remainingBalance when logging payments.
-        allow update: if isMember(householdId);
+        allow update: if v1Writable() && isMember(householdId);
+      }
+
+      // ---------- v2 (web app) ----------
+      // Aggregates (summary, balance, remaining, paidInstallments) are written only by
+      // Cloud Functions (Admin SDK bypasses rules), so clients may never set them.
+
+      match /groups/{docId} {
+        allow read: if isMember(householdId);
+        allow write: if isMember(householdId);
+      }
+      match /envelopes/{docId} {
+        allow read: if isMember(householdId);
+        allow create: if isMember(householdId) && !('balance' in request.resource.data);
+        allow update: if isMember(householdId)
+          && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['balance']);
+        allow delete: if isMember(householdId);
+      }
+      match /periods/{monthId} {
+        allow read: if isMember(householdId);
+        allow create: if isMember(householdId) && monthId.matches('^[0-9]{4}-[0-9]{2}$')
+          && !('summary' in request.resource.data);
+        allow update: if isMember(householdId)
+          && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['summary']);
+        allow delete: if isMember(householdId);
+      }
+      match /incomeSources/{docId} {
+        allow read, write: if isMember(householdId);
+      }
+      match /bills/{docId} {
+        allow read, write: if isMember(householdId);
+      }
+      match /debts/{docId} {
+        allow read: if isMember(householdId);
+        allow create: if isMember(householdId)
+          && !request.resource.data.keys().hasAny(['remaining', 'paidInstallments']);
+        allow update: if isMember(householdId)
+          && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['remaining', 'paidInstallments']);
+        allow delete: if isMember(householdId);
+      }
+      match /transactions/{txId} {
+        function validTx(d) {
+          return d.type in ['expense', 'income', 'deposit', 'withdrawal', 'adjustment', 'loanPayment']
+            && d.amount is int
+            && (d.amount > 0 || d.type == 'adjustment')
+            && d.date is timestamp
+            && d.monthId is string && d.monthId.matches('^[0-9]{4}-[0-9]{2}$')
+            && d.memberId is string
+            && d.tags is list && d.tags.size() <= 20
+            && (!('note' in d) || (d.note is string && d.note.size() <= 500));
+        }
+        allow read: if isMember(householdId);
+        allow create: if isMember(householdId) && validTx(request.resource.data)
+          && request.resource.data.createdBy == request.auth.uid;
+        allow update: if isMember(householdId) && validTx(request.resource.data)
+          && request.resource.data.createdBy == resource.data.createdBy;
+        allow delete: if isMember(householdId);
       }
 
       match /months/{monthId} {
         allow read: if isMember(householdId);
-        allow create, delete: if isPlanEditor(householdId);
+        allow create, delete: if v1Writable() && isPlanEditor(householdId);
         // Members may update summary totals when logging income/spend/deposits.
-        allow update: if isMember(householdId);
+        allow update: if v1Writable() && isMember(householdId);
 
         match /incomeSources/{docId} {
           allow read: if isMember(householdId);
-          allow write: if isPlanEditor(householdId);
+          allow write: if v1Writable() && isPlanEditor(householdId);
         }
         match /incomeEntries/{docId} {
-          allow read, write: if isMember(householdId);
+          allow read: if isMember(householdId);
+          allow write: if v1Writable() && isMember(householdId);
         }
         match /plans/{docId} {
           allow read: if isMember(householdId);
-          allow write: if isPlanEditor(householdId);
+          allow write: if v1Writable() && isPlanEditor(householdId);
         }
         match /expenses/{docId} {
-          allow read, write: if isMember(householdId);
+          allow read: if isMember(householdId);
+          allow write: if v1Writable() && isMember(householdId);
         }
         match /deposits/{docId} {
-          allow read, write: if isMember(householdId);
+          allow read: if isMember(householdId);
+          allow write: if v1Writable() && isMember(householdId);
         }
         match /potBalances/{docId} {
           // Updated when members log deposits.
-          allow read, write: if isMember(householdId);
+          allow read: if isMember(householdId);
+          allow write: if v1Writable() && isMember(householdId);
         }
         match /loanPayments/{docId} {
-          allow read, write: if isMember(householdId);
+          allow read: if isMember(householdId);
+          allow write: if v1Writable() && isMember(householdId);
         }
         match /archive/{docId} {
-          allow read, write: if isMember(householdId);
+          allow read: if isMember(householdId);
+          allow write: if v1Writable() && isMember(householdId);
         }
       }
     }
 
     // Collection-group reads for loan payment history.
+    // Unscoped: any signed-in household member could read every household's loan
+    // payments. Kept only while the Flutter app is in use (its per-loan history needs
+    // it); closes together with the v1 freeze.
     match /{path=**}/loanPayments/{docId} {
-      allow read: if signedIn() && claimHouseholdIds().size() > 0;
+      allow read: if v1Writable() && signedIn() && claimHouseholdIds().size() > 0;
     }
   }
 }

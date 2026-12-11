@@ -1,0 +1,95 @@
+import { describe, expect, it } from "vitest";
+import { migrate, type V1Dump, type V1Month } from "./migrate";
+import { tagsFromNote } from "./schema";
+
+process.env.TZ = "Asia/Jerusalem";
+
+const month = (id: string, parts: Partial<V1Month> = {}): V1Month => ({
+  id, data: { status: "active", leftoverFromPrior: 0 },
+  plans: [], expenses: [], deposits: [], incomeEntries: [], incomeSources: [], potBalances: [], loanPayments: [], ...parts,
+});
+
+const dump: V1Dump = {
+  householdId: "H",
+  categories: [
+    { id: "food", data: { nameEn: "Food", nameRu: "Еда", colorValue: 0xff81c784, iconKey: "groceries", type: "spend", sortOrder: 1 } },
+    { id: "save", data: { nameEn: "Savings", nameRu: "", colorValue: 0xffffb74d, type: "savings", sortOrder: 2 } },
+  ],
+  subcategories: [
+    { id: "groc", data: { categoryId: "food", nameEn: "Groceries", nameRu: "Продукты" } },
+    { id: "old", data: { categoryId: "food", nameEn: "Old", nameRu: "Старое", archived: true } },
+    { id: "trip", data: { categoryId: "save", nameEn: "Trip", nameRu: "Отпуск", targetAmount: 30000 } },
+  ],
+  recurringBills: [{ id: "el", data: { name: "Электричество", amount: 480.5, dayOfMonth: 14 } }],
+  loans: [{ id: "car", data: { name: "Машина", type: "installment", originalAmount: 75000, remainingBalance: 42300, paidInstallments: 23, totalInstallments: 60, sortOrder: 0 } }],
+  months: [
+    month("2026-11", {
+      plans: [{ id: "groc", data: { planned: 4000 } }],
+      incomeSources: [{ id: "s1", data: { nameEn: "Salary", nameRu: "Зарплата" } }],
+      incomeEntries: [{ id: "i1", data: { sourceId: "s1", amount: 12800, createdAt: "2026-11-10T09:00:00.000", createdBy: "u1" } }],
+      expenses: [
+        { id: "x1", data: { subcategoryId: "groc", amount: 312.4, date: "2026-11-11T00:00:00.000", note: "Шуферсаль #шабат", createdBy: "u2" } },
+        { id: "x2", data: { subcategoryId: "old", amount: 50, date: "2026-11-12T00:00:00.000" } },
+      ],
+      deposits: [{ id: "d1", data: { subcategoryId: "trip", amount: 1500, date: "2026-11-15T00:00:00.000", createdBy: "u1" } }],
+      potBalances: [{ id: "trip", data: { openingBalance: 16900, deposited: 1500, withdrawn: 0, balance: 18400 } }],
+      loanPayments: [{ id: "p1", data: { loanId: "car", amount: 1250, date: "2026-11-10T00:00:00.000" } }],
+    }),
+    month("2026-12", {
+      // New month copied sources with a new id: must merge by name.
+      incomeSources: [{ id: "s9", data: { nameEn: "Salary", nameRu: "Зарплата" } }],
+      incomeEntries: [{ id: "i2", data: { sourceId: "s9", amount: 12800, createdAt: "2026-12-10T09:00:00.000" } }],
+      // Manual opening correction (+100) and a withdrawal of 400.
+      potBalances: [{ id: "trip", data: { openingBalance: 18500, deposited: 0, withdrawn: 400, balance: 18100 } }],
+      loanPayments: [{ id: "p2", data: { loanId: "car", amount: 1250, date: "2026-12-10T00:00:00.000" } }],
+    }),
+  ],
+};
+
+const byPath = (r: ReturnType<typeof migrate>, p: string) => r.docs.find((d) => d.path === `households/H/${p}`)?.data as Record<string, unknown>;
+
+describe("migrate v1 → v2", () => {
+  const r = migrate(dump, new Date("2026-12-11T18:00:00Z"));
+
+  it("reconciles every month, pot and debt", () => {
+    expect(r.recon.filter((l) => !l.ok)).toEqual([]);
+    expect(r.recon.find((l) => l.scope === "2026-11" && l.field === "spent")).toMatchObject({ v1: 31240, v2: 31240 });
+    expect(r.recon.find((l) => l.scope === "pot trip")).toMatchObject({ v1: 1810000, v2: 1810000 });
+    expect(r.recon.find((l) => l.scope === "debt car" && l.field === "remaining")).toMatchObject({ v1: 4230000, v2: 4230000 });
+    expect(r.recon.find((l) => l.field === "paidInstallments")).toMatchObject({ v1: 23, v2: 23 });
+  });
+
+  it("stores money in agorot, names single, colors hex, tags from notes", () => {
+    expect(byPath(r, "groups/food")).toMatchObject({ name: "Еда", color: "#81c784", kind: "spend" });
+    expect(byPath(r, "groups/save")).toMatchObject({ name: "Savings" });
+    expect(byPath(r, "bills/el")).toMatchObject({ amount: 48050 });
+    expect(byPath(r, "transactions/e_x1")).toMatchObject({ type: "expense", amount: 31240, memberId: "u2", tags: ["шабат"], monthId: "2026-11" });
+    expect(byPath(r, "transactions/e_x2")).toMatchObject({ memberId: "shared" });
+    expect(byPath(r, "periods/2026-11")).toMatchObject({ plan: { groc: { amount: 400000 } } });
+  });
+
+  it("rebuilds pot history from monthly counters", () => {
+    expect(byPath(r, "transactions/a_2026-11_trip")).toMatchObject({ type: "adjustment", amount: 1690000, note: "Начальный остаток" });
+    expect(byPath(r, "transactions/a_2026-12_trip")).toMatchObject({ amount: 10000 });
+    expect(byPath(r, "transactions/w_2026-12_trip")).toMatchObject({ type: "withdrawal", amount: 40000 });
+  });
+
+  it("merges per-month income sources by name", () => {
+    expect(r.docs.filter((d) => d.path.includes("/incomeSources/"))).toHaveLength(1);
+    expect(byPath(r, "transactions/i_i2")).toMatchObject({ sourceId: "s1" });
+  });
+
+  it("sets debt opening values so payments replay to v1 state", () => {
+    expect(byPath(r, "debts/car")).toMatchObject({ openingRemaining: 4480000, openingPaidInstallments: 21 });
+  });
+
+  it("is deterministic (idempotent ids)", () => {
+    const again = migrate(dump, new Date("2026-12-11T18:00:00Z"));
+    expect(again.docs.map((d) => d.path)).toEqual(r.docs.map((d) => d.path));
+  });
+
+  it("tagsFromNote", () => {
+    expect(tagsFromNote("#Шабат хлеб #школа #шабат")).toEqual(["шабат", "школа"]);
+    expect(tagsFromNote(undefined)).toEqual([]);
+  });
+});
