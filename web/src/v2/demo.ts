@@ -1,0 +1,52 @@
+// Dev-only v2 sample data (?demo). Not in production builds.
+import type { Bill, Debt, Envelope, Group, IncomeSource, Period, Tx } from "./client";
+import { monthIdOf } from "../lib/month";
+
+const g = (id: string, name: string, color: string, kind: Group["kind"], order: number): Group =>
+  ({ id, name, color, icon: "category", kind, order, archived: false });
+const e = (id: string, groupId: string, name: string, order: number, extra: Partial<Envelope> = {}): Envelope =>
+  ({ id, groupId, name, order, archived: false, includeInTotal: true, ...extra });
+
+export const demoGroups: Group[] = [
+  g("home", "Дом и счета", "#a5d6a7", "monthly", 0), g("food", "Еда", "#81c784", "spend", 1),
+  g("cafe", "Кафе и рестораны", "#ffb74d", "spend", 2), g("car", "Машина и бензин", "#4db6ac", "spend", 3),
+  g("kids", "Дети · кружки", "#ce93d8", "spend", 4), g("save", "Копилки", "#ffcc80", "savings", 5),
+];
+export const demoEnvelopes: Envelope[] = [
+  e("rent", "home", "Аренда", 0), e("elec", "home", "Электричество", 1), e("groc", "food", "Продукты", 0),
+  e("cafe1", "cafe", "Кафе", 0), e("fuel", "car", "Бензин", 0), e("club", "kids", "Кружки", 0),
+  e("trip", "save", "Отпуск 2027", 0, { target: 3000000, balance: 1840000 }),
+  e("cushion", "save", "Подушка", 1, { target: 4000000, balance: 2850000 }),
+];
+export const demoSources: IncomeSource[] = [{ id: "sal", name: "Зарплата", order: 0, archived: false }];
+export const demoBills: Bill[] = [
+  { id: "b1", name: "Электричество", amount: 48000, dayOfMonth: 14, active: true },
+  { id: "b2", name: "Арнона", amount: 72000, dayOfMonth: 20, active: true },
+];
+export const demoDebts: Debt[] = [{ id: "car", name: "Кредит на машину", kind: "installment", original: 7500000,
+  monthlyPayment: 125000, totalInstallments: 60, dueDay: 10, status: "active", order: 0, remaining: 4230000, paidInstallments: 23 }];
+
+const m = monthIdOf(new Date());
+const d = (day: number, h = 12) => new Date(Number(m.slice(0, 4)), Number(m.slice(5)) - 1, day, h);
+let i = 0;
+const t = (type: Tx["type"], amount: number, day: number, extra: Partial<Tx> = {}): Tx =>
+  ({ id: `t${i++}`, type, amount, date: d(day), monthId: m, memberId: "u1", tags: [], pending: false, ...extra });
+
+export const demoTx: Tx[] = [
+  t("income", 1280000, 1, { sourceId: "sal", memberId: "u1" }), t("income", 1170000, 2, { sourceId: "sal", memberId: "u2" }),
+  t("expense", 680000, 1, { envelopeId: "rent", memberId: "shared" }),
+  t("expense", 31240, 11, { envelopeId: "groc", memberId: "u2", note: "Шуферсаль #шабат", tags: ["шабат"] }),
+  t("expense", 3800, 11, { envelopeId: "cafe1", note: "Арома" }),
+  t("expense", 4850, 10, { envelopeId: "fuel", note: "Паз, Холон" }),
+  t("expense", 28490, 4, { envelopeId: "groc", memberId: "u2", note: "Рами Леви #шабат", tags: ["шабат"] }),
+  t("expense", 90200, 6, { envelopeId: "cafe1", memberId: "u2", note: "День рождения" }),
+  t("expense", 135000, 3, { envelopeId: "club", memberId: "u2", note: "Плавание #дети", tags: ["дети"] }),
+  t("expense", 220000, 8, { envelopeId: "groc", note: "Закупка на месяц" }),
+  t("deposit", 150000, 5, { envelopeId: "trip" }), t("deposit", 240000, 5, { envelopeId: "cushion" }),
+  t("loanPayment", 125000, 10, { debtId: "car" }),
+];
+
+export const demoPeriod: Period = {
+  id: m, status: "active", leftoverFromPrior: 0,
+  plan: { rent: { amount: 680000 }, elec: { amount: 48000 }, groc: { amount: 400000 }, cafe1: { amount: 80000 }, fuel: { amount: 120000 }, club: { amount: 150000 } },
+};

@@ -6,6 +6,8 @@ import { Home } from "./screens/Home";
 import { Login } from "./screens/Login";
 import { Placeholder } from "./screens/Placeholder";
 import { Settings } from "./screens/Settings";
+import { QuickAdd } from "./screens/QuickAdd";
+import { Activity } from "./screens/Activity";
 
 function Gate() {
   const { t } = useTranslation();
@@ -28,12 +30,13 @@ function Gate() {
     <Routes>
       <Route element={<Shell />}>
         <Route index element={<Home />} />
-        <Route path="activity" element={<Placeholder titleKey="nav.activity" />} />
+        <Route path="activity" element={<Activity />} />
         <Route path="stats" element={<Placeholder titleKey="nav.stats" />} />
         <Route path="pots" element={<Placeholder titleKey="nav.pots" />} />
         <Route path="plan" element={<Placeholder titleKey="nav.plan" />} />
-        <Route path="add" element={<Placeholder titleKey="add" />} />
+        
         <Route path="settings" element={<Settings />} />
+        <Route path="add" element={<><Home /><QuickAdd /></>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

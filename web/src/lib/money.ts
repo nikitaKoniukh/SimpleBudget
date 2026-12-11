@@ -16,7 +16,8 @@ export function money(amount: number, locale: string, opts: { sign?: boolean; sy
   const decimals = Number.isInteger(rounded) ? 0 : 2;
   const body = fmt(locale, decimals).format(Math.abs(rounded));
   const sign = rounded < 0 ? "−" : opts.sign && rounded > 0 ? "+" : "";
-  return `${sign}${body}${opts.symbol === false ? "" : " ₪"}`;
+  // LTR isolate: keeps "−312,40 ₪" in that order inside Hebrew (RTL) text.
+  return `\u2066${sign}${body}${opts.symbol === false ? "" : " ₪"}\u2069`;
 }
 
 /** Flutter stores colors as ARGB ints (0xFF81C784). */
@@ -30,4 +31,13 @@ export function onColor(v: number): string {
   const lin = (c: number) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
   const lum = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
   return lum > 0.55 ? "#1c2a24" : "#ffffff";
+}
+
+/** Agorot (v2 integer money) → display string. */
+export const ils = (agorot: number, locale: string, opts: { sign?: boolean; symbol?: boolean } = {}) => money(agorot / 100, locale, opts);
+
+/** "312,4" / "312.40" typed by a person → agorot, or null when not a positive amount. */
+export function parseAmount(input: string): number | null {
+  const v = Number(input.replace(/\s/g, "").replace(",", "."));
+  return Number.isFinite(v) && v > 0 ? Math.round(v * 100) : null;
 }

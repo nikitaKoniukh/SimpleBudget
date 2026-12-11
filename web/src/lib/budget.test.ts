@@ -76,8 +76,8 @@ describe("helpers", () => {
     expect(loanProgress({ id: "x", name: "", type: "installment", originalAmount: 0, remainingBalance: 0, totalInstallments: 60, paidInstallments: 15, status: "active", sortOrder: 0 })).toBe(0.25);
   });
   it("money and colors", () => {
-    expect(money(6420, "ru")).toBe("6 420 ₪");
-    expect(money(-312.4, "ru")).toBe("−312,40 ₪");
+    expect(money(6420, "ru")).toBe("\u20666\u00a0420 ₪\u2069");
+    expect(money(-312.4, "ru")).toBe("\u2066−312,40 ₪\u2069");
     expect(argbToHex(0xff81c784)).toBe("#81c784");
   });
 });

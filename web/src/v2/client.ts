@@ -1,0 +1,154 @@
+// v2 read/write layer for the web app. Money in agorot; convert only for display.
+import {
+  addDoc, collection, deleteDoc, doc, limit, onSnapshot, orderBy, query, serverTimestamp, Timestamp, updateDoc, where,
+  type QueryConstraint,
+} from "firebase/firestore";
+import { useEffect, useMemo, useState } from "react";
+import { db } from "../lib/firebase";
+import type { DebtDoc, GroupKind, PeriodSummary, PlanLine, TxType } from "./schema";
+import { tagsFromNote } from "./schema";
+import { DEMO } from "../data/demo";
+import * as demo from "./demo";
+
+type Raw = Record<string, unknown>;
+const s = (v: unknown, d = "") => (typeof v === "string" ? v : d);
+const n = (v: unknown, d = 0) => (typeof v === "number" && Number.isFinite(v) ? v : d);
+const optN = (v: unknown) => (typeof v === "number" ? v : undefined);
+const date = (v: unknown): Date => (v instanceof Timestamp ? v.toDate() : v instanceof Date ? v : new Date(0));
+
+export interface Group { id: string; name: string; color: string; icon: string; kind: GroupKind; order: number; archived: boolean }
+export interface Envelope { id: string; groupId: string; name: string; order: number; archived: boolean; target?: number; targetDate?: Date; includeInTotal: boolean; balance?: number }
+export interface Period { id: string; status: string; leftoverFromPrior: number; plan: Record<string, PlanLine>; summary?: PeriodSummary }
+export interface Tx {
+  id: string; type: TxType; amount: number; date: Date; monthId: string; envelopeId?: string; sourceId?: string;
+  debtId?: string; reducesBalance?: boolean; memberId: string; note?: string; tags: string[]; createdBy?: string;
+  pending: boolean; // not yet confirmed by the server (offline)
+}
+export interface IncomeSource { id: string; name: string; order: number; archived: boolean }
+export interface Bill { id: string; name: string; amount: number; dayOfMonth: number; envelopeId?: string; active: boolean }
+export interface Debt extends Omit<DebtDoc, "openingRemaining" | "openingPaidInstallments"> { id: string; remaining: number; paidInstallments: number }
+
+const parse = {
+  group: (id: string, d: Raw): Group => ({ id, name: s(d.name), color: s(d.color, "#bdbdbd"), icon: s(d.icon, "category"),
+    kind: (s(d.kind, "spend") as GroupKind), order: n(d.order), archived: d.archived === true }),
+  envelope: (id: string, d: Raw): Envelope => ({ id, groupId: s(d.groupId), name: s(d.name), order: n(d.order), archived: d.archived === true,
+    target: optN(d.target), targetDate: d.targetDate ? date(d.targetDate) : undefined, includeInTotal: d.includeInTotal !== false, balance: optN(d.balance) }),
+  period: (id: string, d: Raw): Period => ({ id, status: s(d.status, "active"), leftoverFromPrior: n(d.leftoverFromPrior),
+    plan: (d.plan as Period["plan"]) ?? {}, summary: d.summary as PeriodSummary | undefined }),
+  source: (id: string, d: Raw): IncomeSource => ({ id, name: s(d.name), order: n(d.order), archived: d.archived === true }),
+  bill: (id: string, d: Raw): Bill => ({ id, name: s(d.name), amount: n(d.amount), dayOfMonth: n(d.dayOfMonth, 1), envelopeId: s(d.envelopeId) || undefined, active: d.active !== false }),
+  debt: (id: string, d: Raw): Debt => ({ id, name: s(d.name), kind: s(d.kind) === "installment" ? "installment" : "balance", original: n(d.original),
+    monthlyPayment: optN(d.monthlyPayment), totalInstallments: optN(d.totalInstallments), dueDay: optN(d.dueDay), interestRate: optN(d.interestRate),
+    note: s(d.note) || undefined, status: (s(d.status, "active") as Debt["status"]), order: n(d.order),
+    remaining: n(d.remaining, n(d.openingRemaining)), paidInstallments: n(d.paidInstallments, n(d.openingPaidInstallments)) }),
+};
+
+function parseTx(id: string, d: Raw, pending: boolean): Tx {
+  return { id, type: s(d.type) as TxType, amount: n(d.amount), date: date(d.date), monthId: s(d.monthId),
+    envelopeId: s(d.envelopeId) || undefined, sourceId: s(d.sourceId) || undefined, debtId: s(d.debtId) || undefined,
+    reducesBalance: d.reducesBalance as boolean | undefined, memberId: s(d.memberId, "shared"), note: s(d.note) || undefined,
+    tags: Array.isArray(d.tags) ? d.tags.filter((t): t is string => typeof t === "string") : [], createdBy: s(d.createdBy) || undefined, pending };
+}
+
+interface Live<T> { data: T; loading: boolean; error?: Error }
+
+function useLiveQuery<T>(path: string | null, constraints: QueryConstraint[], key: string, map: (id: string, d: Raw, pending: boolean) => T): Live<T[]> {
+  const [st, set] = useState<Live<T[]>>({ data: [], loading: !!path });
+  useEffect(() => {
+    if (!path) { set({ data: [], loading: false }); return; }
+    set((x) => ({ ...x, loading: true }));
+    return onSnapshot(query(collection(db, path), ...constraints), { includeMetadataChanges: true },
+      (snap) => set({ data: snap.docs.map((d) => map(d.id, d.data(), d.metadata.hasPendingWrites)), loading: false }),
+      (error) => set({ data: [], loading: false, error }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [path, key]);
+  return st;
+}
+
+const hp = (hid: string | null, col: string) => (hid ? `households/${hid}/${col}` : null);
+const byOrder = <T extends { order: number }>(xs: T[]) => [...xs].sort((a, b) => a.order - b.order);
+
+export function useCatalog(hid: string | null) {
+  if (DEMO) return { loading: false, error: undefined, groups: demo.demoGroups, envelopes: demo.demoEnvelopes, sources: demo.demoSources, bills: demo.demoBills, debts: demo.demoDebts };
+  return useCatalogLive(hid);
+}
+
+function useCatalogLive(hid: string | null) {
+  const groups = useLiveQuery(hp(hid, "groups"), [], "", parse.group);
+  const envelopes = useLiveQuery(hp(hid, "envelopes"), [], "", parse.envelope);
+  const sources = useLiveQuery(hp(hid, "incomeSources"), [], "", parse.source);
+  const bills = useLiveQuery(hp(hid, "bills"), [], "", parse.bill);
+  const debts = useLiveQuery(hp(hid, "debts"), [], "", parse.debt);
+  return useMemo(() => ({
+    loading: groups.loading || envelopes.loading || sources.loading || bills.loading || debts.loading,
+    error: groups.error ?? envelopes.error,
+    groups: byOrder(groups.data), envelopes: byOrder(envelopes.data), sources: byOrder(sources.data),
+    bills: bills.data.filter((b) => b.active), debts: byOrder(debts.data),
+  }), [groups, envelopes, sources, bills, debts]);
+}
+
+export function useMonthTx(hid: string | null, monthId: string): Live<Tx[]> {
+  if (DEMO) return { data: demo.demoTx.filter((t) => t.monthId === monthId), loading: false };
+  return useLiveQuery(hp(hid, "transactions"), [where("monthId", "==", monthId)], monthId, parseTx);
+}
+
+/** Search across months: by tag server-side, otherwise the latest N, filtered client-side. */
+export function useTxSearch(hid: string | null, tag: string | null, max = 500): Live<Tx[]> {
+  if (DEMO) return { data: demo.demoTx.filter((t) => !tag || t.tags.includes(tag)), loading: false };
+  return useTxSearchLive(hid, tag, max);
+}
+
+function useTxSearchLive(hid: string | null, tag: string | null, max: number) {
+  const c = tag ? [where("tags", "array-contains", tag), orderBy("date", "desc"), limit(max)] : [orderBy("date", "desc"), limit(max)];
+  return useLiveQuery(hp(hid, "transactions"), c, `${tag ?? ""}|${max}`, parseTx);
+}
+
+export function usePeriod(hid: string | null, monthId: string): Live<Period | null> {
+  if (DEMO) return { data: monthId === demo.demoPeriod.id ? demo.demoPeriod : null, loading: false };
+  return usePeriodLive(hid, monthId);
+}
+
+function usePeriodLive(hid: string | null, monthId: string): Live<Period | null> {
+  const [st, set] = useState<Live<Period | null>>({ data: null, loading: !!hid });
+  useEffect(() => {
+    if (!hid) return;
+    set((x) => ({ ...x, loading: true }));
+    return onSnapshot(doc(db, `households/${hid}/periods/${monthId}`),
+      (d) => set({ data: d.exists() ? parse.period(d.id, d.data()) : null, loading: false }),
+      (error) => set({ data: null, loading: false, error }));
+  }, [hid, monthId]);
+  return st;
+}
+
+export interface NewTx {
+  type: TxType; amount: number; date: Date; envelopeId?: string; sourceId?: string; debtId?: string;
+  memberId: string; note?: string;
+}
+
+const monthOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+
+/**
+ * Writes are fire-and-forget: Firestore applies them to the local cache at once
+ * (works offline) and syncs later, so the UI never waits for the network.
+ */
+export function addTx(hid: string, uid: string, t: NewTx) {
+  if (DEMO) { demo.demoTx.unshift({ id: `new${Date.now()}`, ...t, monthId: monthOf(t.date), tags: tagsFromNote(t.note), pending: true }); return Promise.resolve(); }
+  const data: Raw = {
+    type: t.type, amount: Math.round(t.amount), date: Timestamp.fromDate(t.date), monthId: monthOf(t.date),
+    memberId: t.memberId, tags: tagsFromNote(t.note), createdBy: uid, createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+  };
+  if (t.envelopeId) data.envelopeId = t.envelopeId;
+  if (t.sourceId) data.sourceId = t.sourceId;
+  if (t.debtId) { data.debtId = t.debtId; data.reducesBalance = true; }
+  if (t.note?.trim()) data.note = t.note.trim();
+  return addDoc(collection(db, `households/${hid}/transactions`), data);
+}
+
+export function deleteTx(hid: string, id: string) {
+  if (DEMO) { const k = demo.demoTx.findIndex((t) => t.id === id); if (k >= 0) demo.demoTx.splice(k, 1); return Promise.resolve(); }
+  return deleteDoc(doc(db, `households/${hid}/transactions/${id}`));
+}
+
+export function updateTxNote(hid: string, id: string, note: string) {
+  return updateDoc(doc(db, `households/${hid}/transactions/${id}`), { note, tags: tagsFromNote(note), updatedAt: serverTimestamp() });
+}
