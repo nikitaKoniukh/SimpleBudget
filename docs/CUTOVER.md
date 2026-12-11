@@ -38,10 +38,10 @@ npm run deploy      # тесты → сборка → hosting + правила +
    npm run migrate -- --household 5S9LSdvltKu5qfWLoMaN            # сверка
    npm run migrate -- --household 5S9LSdvltKu5qfWLoMaN --apply    # запись
    ```
-   Внимание: если в вебе за пробный период удалили или изменили операцию,
-   перенесённую из Flutter, повторный перенос вернёт её в исходный вид.
-3. Заморозить v1: в `firestore.rules` поставить `v1Writable()` → `return false;`, затем
-   `firebase deploy --only firestore:rules`. Flutter-приложение остаётся только для чтения;
+   Повторный перенос не трогает то, что уже есть в v2 (правки, сделанные в вебе),
+   и только добавляет новое из Flutter. `--overwrite` — переписать всё из v1.
+3. Заморозить v1: `v1Writable()` уже `false` в репозитории — выкладывается вместе с
+   `npm run deploy`. Flutter-приложение остаётся только для чтения;
    заодно закрывается общий доступ к `loanPayments` между семьями.
 4. Через 1–2 недели, если всё в порядке, старые коллекции можно удалить
    (бэкап: `gs://simplebudget-family-backup/2026-12-11`).

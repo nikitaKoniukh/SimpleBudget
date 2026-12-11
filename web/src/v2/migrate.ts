@@ -304,3 +304,17 @@ export function migrate(v1: V1Dump, now = new Date()): MigrationResult {
   }
   return { docs, recon, warnings, counts };
 }
+
+/**
+ * Re-running the migration after the family has used the web app: keep what was
+ * changed there. Existing v2 documents are left alone, except the pot history that
+ * the script synthesises from v1 monthly counters (a_/w_/c_ transactions), which
+ * must follow v1. New v1 documents are added.
+ */
+export function selectWrites(docs: OutDoc[], existing: Set<string>, overwrite: boolean): OutDoc[] {
+  if (overwrite) return docs;
+  return docs.filter((d) =>
+    !existing.has(d.path)
+    || /\/transactions\/[awc]_/.test(d.path)
+    || d.path.split("/").length === 2); // the household doc itself (written with merge)
+}

@@ -6,6 +6,10 @@
  *   npm run migrate -- --household <HOUSEHOLD_ID>            # dry run: report only
  *   npm run migrate -- --household <HOUSEHOLD_ID> --apply    # write v2 docs
  *
+ * Re-running keeps everything already in v2 (changes made in the web app) and only
+ * adds what is new in v1, plus refreshes the pot history built from v1 counters.
+ * --overwrite rewrites every migrated document from v1 instead.
+ *
  * Without --household it lists the households it can see. v1 is only read, never
  * modified. Re-running is safe: every v2 document has a fixed id and is overwritten.
  * Writes refuse to run if any reconciliation line differs by more than 1 agora.
@@ -13,7 +17,7 @@
 import { writeFileSync } from "node:fs";
 import { applicationDefault, initializeApp } from "firebase-admin/app";
 import { getFirestore, type DocumentReference } from "firebase-admin/firestore";
-import { migrate, type RawDoc, type V1Dump, type V1Month } from "../src/v2/migrate";
+import { migrate, selectWrites, type RawDoc, type V1Dump, type V1Month } from "../src/v2/migrate";
 
 process.env.TZ = "Asia/Jerusalem"; // v1 stored local times without a zone
 
@@ -84,17 +88,25 @@ async function main() {
     return;
   }
 
+  const existing = new Set<string>();
+  for (const col of ["groups", "envelopes", "periods", "transactions", "incomeSources", "bills", "debts"]) {
+    for (const d of (await db.collection(`households/${hid}/${col}`).select().get()).docs) existing.add(d.ref.path);
+  }
+  existing.add(`households/${hid}`);
+  const toWrite = selectWrites(result.docs, existing, flag("--overwrite"));
+  console.log(`\nAlready in v2: ${existing.size - 1} docs. Writing ${toWrite.length} (new from v1 + pot history)${flag("--overwrite") ? " — overwrite mode" : ""}.`);
+
   let batch = db.batch(), inBatch = 0, written = 0;
-  for (const d of result.docs) {
+  for (const d of toWrite) {
     batch.set(db.doc(d.path), d.data, { merge: d.path === `households/${hid}` });
     if (++inBatch === 400) {
       await batch.commit();
       written += inBatch; inBatch = 0; batch = db.batch();
-      process.stdout.write(`\r  written ${written}/${result.docs.length}`);
+      process.stdout.write(`\r  written ${written}/${toWrite.length}`);
     }
   }
   if (inBatch) { await batch.commit(); written += inBatch; }
-  console.log(`\r  written ${written}/${result.docs.length}.`);
+  console.log(`\r  written ${written}/${toWrite.length}.`);
 
   // A re-run (e.g. on cutover day) must also drop migrated docs whose v1 source was
   // deleted since. Documents created in the web app have no migratedFrom: kept.

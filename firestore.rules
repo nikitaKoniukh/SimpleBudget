@@ -4,7 +4,7 @@ service cloud.firestore {
     // Cutover switch: set to false on migration day. v1 (Flutter) collections become
     // read-only; the web app only writes v2 collections. See docs/SCHEMA_V2.md.
     function v1Writable() {
-      return true;
+      return false; // frozen at cutover (Dec 2026): the web app writes v2 only
     }
 
     function signedIn() {

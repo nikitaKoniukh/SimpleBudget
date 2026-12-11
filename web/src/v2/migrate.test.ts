@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { migrate, type V1Dump, type V1Month } from "./migrate";
+import { migrate, selectWrites, type V1Dump, type V1Month } from "./migrate";
 import { tagsFromNote } from "./schema";
 
 process.env.TZ = "Asia/Jerusalem";
@@ -97,5 +97,25 @@ describe("migrate v1 → v2", () => {
   it("tagsFromNote", () => {
     expect(tagsFromNote("#Шабат хлеб #школа #шабат")).toEqual(["шабат", "школа"]);
     expect(tagsFromNote(undefined)).toEqual([]);
+  });
+});
+
+describe("selectWrites", () => {
+  const docs = [
+    { path: "households/H", data: {} },
+    { path: "households/H/groups/food", data: {} },
+    { path: "households/H/groups/new", data: {} },
+    { path: "households/H/transactions/e_x1", data: {} },
+    { path: "households/H/transactions/e_x9", data: {} },
+    { path: "households/H/transactions/w_2026-12_trip", data: {} },
+  ];
+  const existing = new Set(["households/H", "households/H/groups/food", "households/H/transactions/e_x1", "households/H/transactions/w_2026-12_trip"]);
+  it("keeps web edits, adds new v1 docs, refreshes synthesized pot history and the household flag", () => {
+    expect(selectWrites(docs, existing, false).map((d) => d.path)).toEqual([
+      "households/H", "households/H/groups/new", "households/H/transactions/e_x9", "households/H/transactions/w_2026-12_trip",
+    ]);
+  });
+  it("--overwrite writes everything", () => {
+    expect(selectWrites(docs, existing, true)).toHaveLength(6);
   });
 });
