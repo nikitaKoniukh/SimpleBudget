@@ -200,3 +200,109 @@ export function setEnvelopeTarget(hid: string, id: string, target: number | null
     target: target ?? deleteField(), targetDate: targetDate ? Timestamp.fromDate(targetDate) : deleteField(),
   });
 }
+
+export function useTx(hid: string | null, id: string | null): Live<Tx | null> {
+  if (DEMO) return { data: demo.demoTx.find((t) => t.id === id) ?? null, loading: false };
+  return useTxLive(hid, id);
+}
+function useTxLive(hid: string | null, id: string | null): Live<Tx | null> {
+  const [st, set] = useState<Live<Tx | null>>({ data: null, loading: !!(hid && id) });
+  useEffect(() => {
+    if (!hid || !id) { set({ data: null, loading: false }); return; }
+    return onSnapshot(doc(db, `households/${hid}/transactions/${id}`),
+      (d) => set({ data: d.exists() ? parseTx(d.id, d.data(), d.metadata.hasPendingWrites) : null, loading: false }),
+      (error) => set({ data: null, loading: false, error }));
+  }, [hid, id]);
+  return st;
+}
+
+/** Full replace of the editable fields; links that no longer apply are removed. */
+export function updateTx(hid: string, id: string, t: NewTx) {
+  const data: Raw = {
+    type: t.type, amount: Math.round(t.amount), date: Timestamp.fromDate(t.date), monthId: monthOf(t.date),
+    memberId: t.memberId, tags: tagsFromNote(t.note), note: t.note?.trim() ? t.note.trim() : deleteField(),
+    envelopeId: t.envelopeId ?? deleteField(), sourceId: t.sourceId ?? deleteField(), updatedAt: serverTimestamp(),
+  };
+  if (t.debtId) data.debtId = t.debtId;
+  if (DEMO) {
+    const x = demo.demoTx.find((d) => d.id === id);
+    if (x) Object.assign(x, { ...t, monthId: monthOf(t.date), tags: tagsFromNote(t.note) });
+    return Promise.resolve();
+  }
+  return updateDoc(doc(db, `households/${hid}/transactions/${id}`), data);
+}
+
+// ---------- catalog management ----------
+type Patch = Record<string, unknown>;
+function demoPatch<T extends { id: string }>(list: T[], id: string, patch: Patch) {
+  const x = list.find((y) => y.id === id);
+  if (x) Object.assign(x, Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== undefined)));
+  return Promise.resolve();
+}
+const clean = (p: Patch) => Object.fromEntries(Object.entries(p).map(([k, v]) => [k, v === undefined ? deleteField() : v]));
+
+export function updateGroup(hid: string, id: string, patch: Partial<Pick<Group, "name" | "color" | "archived" | "order" | "kind">>) {
+  if (DEMO) return demoPatch(demo.demoGroups, id, patch);
+  return updateDoc(doc(db, `households/${hid}/groups/${id}`), clean(patch));
+}
+export function updateEnvelope(hid: string, id: string, patch: Partial<Pick<Envelope, "name" | "archived" | "order" | "groupId" | "includeInTotal">>) {
+  if (DEMO) return demoPatch(demo.demoEnvelopes, id, patch);
+  return updateDoc(doc(db, `households/${hid}/envelopes/${id}`), clean(patch));
+}
+
+export type BillInput = Omit<Bill, "id">;
+export function saveBill(hid: string, id: string | null, b: BillInput) {
+  const data = { name: b.name.trim(), amount: Math.round(b.amount), dayOfMonth: b.dayOfMonth, active: b.active, envelopeId: b.envelopeId };
+  if (DEMO) { if (id) return demoPatch(demo.demoBills, id, data); demo.demoBills.push({ id: `b${Date.now()}`, ...data }); return Promise.resolve(); }
+  if (id) return updateDoc(doc(db, `households/${hid}/bills/${id}`), clean(data));
+  return addDoc(collection(db, `households/${hid}/bills`), Object.fromEntries(Object.entries(data).filter(([, v]) => v !== undefined)));
+}
+export function removeBill(hid: string, id: string) {
+  if (DEMO) { const k = demo.demoBills.findIndex((b) => b.id === id); if (k >= 0) demo.demoBills.splice(k, 1); return Promise.resolve(); }
+  return deleteDoc(doc(db, `households/${hid}/bills/${id}`));
+}
+
+export interface DebtInput {
+  name: string; kind: "installment" | "balance"; original: number; remainingNow: number; monthlyPayment?: number;
+  totalInstallments?: number; paidNow?: number; dueDay?: number; note?: string; status: Debt["status"];
+}
+/**
+ * The person types today's remaining balance and paid count; we store opening values
+ * so that replaying the payments already logged lands exactly there.
+ */
+export function saveDebt(hid: string, id: string | null, d: DebtInput, logged: { sum: number; count: number }, order: number) {
+  const data: Patch = {
+    name: d.name.trim(), kind: d.kind, original: Math.round(d.original), status: d.status, order,
+    openingRemaining: Math.round(d.remainingNow) + logged.sum,
+    openingPaidInstallments: d.kind === "installment" ? Math.max(0, (d.paidNow ?? 0) - logged.count) : 0,
+    monthlyPayment: d.monthlyPayment, totalInstallments: d.totalInstallments, dueDay: d.dueDay, note: d.note?.trim() || undefined,
+  };
+  if (DEMO) {
+    const view = { ...data, remaining: Math.round(d.remainingNow), paidInstallments: d.paidNow ?? 0 } as Patch;
+    if (id) return demoPatch(demo.demoDebts, id, view);
+    demo.demoDebts.push({ id: `d${Date.now()}`, ...(view as unknown as Omit<Debt, "id">) });
+    return Promise.resolve();
+  }
+  if (id) return updateDoc(doc(db, `households/${hid}/debts/${id}`), clean(data));
+  return addDoc(collection(db, `households/${hid}/debts`), Object.fromEntries(Object.entries(data).filter(([, v]) => v !== undefined)));
+}
+
+export function saveSource(hid: string, id: string | null, name: string, order: number, archived = false) {
+  const data = { name: name.trim(), order, archived };
+  if (DEMO) { if (id) return demoPatch(demo.demoSources, id, data); demo.demoSources.push({ id: `s${Date.now()}`, ...data }); return Promise.resolve(); }
+  if (id) return updateDoc(doc(db, `households/${hid}/incomeSources/${id}`), data);
+  return addDoc(collection(db, `households/${hid}/incomeSources`), data);
+}
+
+/** Every transaction of the household (for CSV export and debt history). */
+export async function fetchAllTx(hid: string): Promise<Tx[]> {
+  if (DEMO) return demo.demoTx;
+  const { getDocs } = await import("firebase/firestore");
+  const snap = await getDocs(query(collection(db, `households/${hid}/transactions`), orderBy("date", "desc")));
+  return snap.docs.map((d) => parseTx(d.id, d.data(), false));
+}
+
+export function useDebtPayments(hid: string | null, debtId: string | null): Live<Tx[]> {
+  if (DEMO) return { data: demo.demoTx.filter((t) => t.debtId === debtId), loading: false };
+  return useLiveQuery(debtId ? hp(hid, "transactions") : null, debtId ? [where("debtId", "==", debtId)] : [], debtId ?? "", parseTx);
+}

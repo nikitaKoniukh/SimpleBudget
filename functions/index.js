@@ -115,3 +115,16 @@ exports.v2PeriodPlanChanged = onDocumentWritten(
   },
 );
 
+
+// Editing a debt's opening values (the web app's debt form) changes remaining/paid.
+exports.v2DebtChanged = onDocumentWritten(
+  { document: "households/{hid}/debts/{debtId}", region: V2_REGION },
+  async (event) => {
+    const before = event.data?.before?.exists ? event.data.before.data() : null;
+    const after = event.data?.after?.exists ? event.data.after.data() : null;
+    if (!after) return;
+    const keys = ["openingRemaining", "openingPaidInstallments", "kind"];
+    if (before && keys.every((k) => before[k] === after[k])) return; // our own aggregate write
+    await recomputeDebt(getFirestore(), event.params.hid, event.params.debtId);
+  },
+);

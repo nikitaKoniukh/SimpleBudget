@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useSession } from "../data/session";
 import { deleteTx, useCatalog, useMonthTx, useTxSearch, type Tx } from "../v2/client";
@@ -174,6 +174,11 @@ export function Activity() {
                       <span className="text-xs text-muted">
                         {x.date.toLocaleString(loc, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
                       </span>
+                      <span className="flex gap-2">
+                      {x.type !== "adjustment" && (
+                        <Link to={{ pathname: "/add", search: `?edit=${x.id}` }}
+                          className="grid h-9 place-items-center rounded-[10px] bg-mint px-3 text-[13px] font-semibold text-ink no-underline">{t("act.edit")}</Link>
+                      )}
                       {armed === x.id ? (
                         <button type="button" onClick={() => { if (hid) void deleteTx(hid, x.id); setOpen(null); setArmed(null); }}
                           className="h-9 rounded-[10px] bg-over px-3 text-[13px] font-semibold text-white">
@@ -185,6 +190,7 @@ export function Activity() {
                           {t("act.delete")}
                         </button>
                       )}
+                      </span>
                     </div>
                   )}
                 </div>

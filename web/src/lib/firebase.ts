@@ -9,7 +9,9 @@ import {
 // Public web config: it ships in the bundle; access is governed by Firestore rules.
 const firebaseConfig = {
   apiKey: "AIzaSyC6A3oxkbzAyYTjMYkJ8nESrLR53yxXvYY",
-  authDomain: "simplebudget-family.firebaseapp.com",
+  // Served from Firebase Hosting → use our own origin, so the sign-in redirect stays
+  // first-party (Safari/iOS block the third-party storage a foreign authDomain needs).
+  authDomain: /\.(web\.app|firebaseapp\.com)$/.test(location.hostname) ? location.host : "simplebudget-family.firebaseapp.com",
   projectId: "simplebudget-family",
   storageBucket: "simplebudget-family.firebasestorage.app",
   messagingSenderId: "339787672116",

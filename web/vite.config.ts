@@ -24,7 +24,8 @@ export default defineConfig({
           { src: "icon.svg", sizes: "any", type: "image/svg+xml", purpose: "maskable" },
         ],
       },
-      workbox: { navigateFallback: "/index.html" },
+      // /__/ is Firebase Hosting's auth handler: the service worker must not answer it.
+      workbox: { navigateFallback: "/index.html", navigateFallbackDenylist: [/^\/__\//] },
     }),
   ],
   build: {

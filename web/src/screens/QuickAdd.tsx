@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useSession } from "../data/session";
-import { addTx, useCatalog, useMonthTx, usePeriod, type Envelope } from "../v2/client";
+import { addTx, updateTx, useCatalog, useMonthTx, usePeriod, useTx, type Envelope } from "../v2/client";
 import { recentEnvelopes } from "../v2/view";
 import { monthIdOf } from "../lib/month";
 import { ils, parseAmount } from "../lib/money";
@@ -34,6 +34,8 @@ export function QuickAdd() {
   const [params] = useSearchParams();
   const presetKind = params.get("kind");
   const presetEnv = params.get("env");
+  const editId = params.get("edit");
+  const editing = useTx(editId ? hid : null, editId);
   const [kind, setKind] = useState<Kind>(presetKind === "deposit" || presetKind === "income" ? presetKind : "expense");
   const [amount, setAmount] = useState("");
   const [target, setTarget] = useState<string | null>(null);
@@ -42,6 +44,20 @@ export function QuickAdd() {
   const [day, setDay] = useState(isoDay(today));
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [prefilled, setPrefilled] = useState(false);
+  const fixedType = editing.data && !["expense", "income", "deposit"].includes(editing.data.type) ? editing.data.type : null;
+
+  // Editing: fill the form once from the stored transaction.
+  useEffect(() => {
+    const x = editing.data;
+    if (!x || prefilled) return;
+    if (x.type === "expense" || x.type === "income" || x.type === "deposit") setKind(x.type);
+    setAmount(String(x.amount / 100).replace(".", ","));
+    setMember(x.memberId);
+    setDay(isoDay(x.date));
+    setNote(x.note ? `${x.note}${x.tags.filter((tg) => !x.note!.toLowerCase().includes(`#${tg}`)).map((tg) => ` #${tg}`).join("")}` : x.tags.map((tg) => `#${tg}`).join(" "));
+    setPrefilled(true);
+  }, [editing.data, prefilled]);
 
   const agorot = parseAmount(amount);
   const options: { id: string; name: string; color: string }[] = useMemo(() => {
@@ -53,8 +69,9 @@ export function QuickAdd() {
 
   // Pick the most used one so a typical entry is: amount → save.
   useEffect(() => {
-    setTarget(presetEnv && options.some((o) => o.id === presetEnv) ? presetEnv : options[0]?.id ?? null);
-  }, [kind, options.length]); // eslint-disable-line react-hooks/exhaustive-deps
+    const want = editing.data && prefilled ? (editing.data.envelopeId ?? editing.data.sourceId ?? null) : presetEnv;
+    setTarget(want && options.some((o) => o.id === want) ? want : options[0]?.id ?? null);
+  }, [kind, options.length, prefilled]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const recentTags = useMemo(() => {
     const c = new Map<string, number>();
@@ -84,16 +101,20 @@ export function QuickAdd() {
 
   const save = () => {
     if (!agorot) return setError(t("add2.needAmount"));
-    if (!target) return setError(t("add2.needCategory"));
+    if (!target && !fixedType) return setError(t("add2.needCategory"));
     if (!hid || !firebaseUser) return;
     const [y, m, d] = day.split("-").map(Number) as [number, number, number];
     const now = new Date();
     const date = new Date(y, m - 1, d, now.getHours(), now.getMinutes());
+    const tx = fixedType && editing.data
+      ? { type: fixedType, amount: agorot, date, memberId: member, note, envelopeId: editing.data.envelopeId, debtId: editing.data.debtId }
+      : { type: kind, amount: agorot, date, memberId: member, note, ...(kind === "income" ? { sourceId: target! } : { envelopeId: target! }) };
     // Not awaited: the write lands in the offline cache at once and syncs when online.
-    void addTx(hid, firebaseUser.uid, {
-      type: kind, amount: agorot, date, memberId: member, note,
-      ...(kind === "income" ? { sourceId: target } : { envelopeId: target }),
-    });
+    if (editId && editing.data) {
+      const keepTime = editing.data.date;
+      tx.date = new Date(y, m - 1, d, keepTime.getHours(), keepTime.getMinutes());
+      void updateTx(hid, editId, tx);
+    } else void addTx(hid, firebaseUser.uid, tx);
     close();
   };
 
@@ -107,7 +128,7 @@ export function QuickAdd() {
         <div className="mx-auto h-[5px] w-10 rounded-full bg-ink/20 lg:hidden" />
 
         <div className="flex items-center justify-between gap-2">
-          <div role="tablist" className="flex rounded-[12px] bg-mint p-[3px]">
+          <div role="tablist" className={`flex rounded-[12px] bg-mint p-[3px] ${fixedType ? "hidden" : ""}`}>
             {(["expense", "income", "deposit"] as const).map((k) => (
               <button key={k} type="button" role="tab" aria-selected={kind === k} onClick={() => { setKind(k); setShowAll(false); }}
                 className={`rounded-[10px] px-3.5 py-2 text-[13px] ${kind === k ? "bg-white font-semibold text-ink" : "text-muted"}`}>
@@ -143,7 +164,7 @@ export function QuickAdd() {
           </div>
         </div>
 
-        <div>
+        <div className={fixedType ? "hidden" : ""}>
           <div className="mb-2 text-xs font-semibold text-muted">
             {kind === "income" ? t("add2.source") : kind === "deposit" ? t("add2.pot") : t("add2.category")}
           </div>
@@ -205,7 +226,7 @@ export function QuickAdd() {
         {error && <p role="alert" className="text-center text-sm font-semibold text-over-text">{error}</p>}
         <button type="button" onClick={save}
           className="h-[54px] shrink-0 rounded-[16px] bg-primary text-base font-bold text-on-primary disabled:opacity-60">
-          {t(`add2.save_${kind}`)}{agorot ? ` · ${ils(agorot, loc)}` : ""}
+          {editId ? t("add2.update") : t(`add2.save_${kind}`)}{agorot ? ` · ${ils(agorot, loc)}` : ""}
         </button>
       </div>
     </div>

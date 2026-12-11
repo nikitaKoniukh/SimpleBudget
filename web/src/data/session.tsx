@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { onAuthStateChanged, signInWithPopup, signOut, type User } from "firebase/auth";
+import { getRedirectResult, onAuthStateChanged, signInWithPopup, signInWithRedirect, signOut, type User } from "firebase/auth";
 import { auth, googleProvider } from "../lib/firebase";
 import { useDocument } from "./hooks";
 import { parseHousehold, parseUser } from "./parse";
@@ -13,6 +13,7 @@ interface Session {
   household: Household | null;
   loading: boolean;
   signIn: () => Promise<void>;
+  authError: string | null;
   signOut: () => Promise<void>;
   memberName: (uid?: string, fallback?: string) => string;
 }
@@ -22,6 +23,12 @@ const Ctx = createContext<Session | null>(null);
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+
+  // Result of a redirect sign-in (home-screen app on iPhone) after it comes back.
+  useEffect(() => {
+    getRedirectResult(auth).catch((e: { code?: string }) => setAuthError(e.code ?? "auth/error"));
+  }, []);
 
   useEffect(
     () =>
@@ -42,8 +49,22 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     user: userDoc.data,
     household: householdDoc.data,
     loading: !authReady || userDoc.loading || householdDoc.loading,
+    authError,
     signIn: async () => {
-      await signInWithPopup(auth, googleProvider);
+      setAuthError(null);
+      // A home-screen web app on iOS can't open popups: go via a full-page redirect.
+      const standalone = window.matchMedia("(display-mode: standalone)").matches
+        || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+      if (standalone) return signInWithRedirect(auth, googleProvider);
+      try {
+        await signInWithPopup(auth, googleProvider);
+      } catch (e) {
+        const code = (e as { code?: string }).code;
+        if (code === "auth/popup-blocked" || code === "auth/operation-not-supported-in-this-environment") {
+          return signInWithRedirect(auth, googleProvider);
+        }
+        if (code !== "auth/popup-closed-by-user" && code !== "auth/cancelled-popup-request") throw e;
+      }
     },
     signOut: () => signOut(auth),
     memberName: (uid, fallback) => {

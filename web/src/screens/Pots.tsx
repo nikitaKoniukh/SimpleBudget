@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useSession } from "../data/session";
-import { addTx, useCatalog, type Debt } from "../v2/client";
+import { addTx, saveSource, useCatalog, type Debt } from "../v2/client";
 import { savingsPots, upcoming } from "../v2/view";
 import { ils, parseAmount } from "../lib/money";
 import { intlLocale } from "../i18n";
@@ -37,6 +37,7 @@ export function Pots() {
   const [amount, setAmount] = useState("");
   const [armedDebt, setArmedDebt] = useState<string | null>(null);
   const [wError, setWError] = useState(false);
+  const [toIncome, setToIncome] = useState(true);
 
   const pots = savingsPots(cat.groups, cat.envelopes);
   const debts = cat.debts.filter((d) => d.status !== "archived");
@@ -53,7 +54,18 @@ export function Pots() {
     const bal = pots.find((p) => p.env.id === withdraw?.id)?.balance ?? 0;
     if (!a || a > bal) { setWError(true); return; }
     if (!withdraw || !hid || !firebaseUser) return;
-    void addTx(hid, firebaseUser.uid, { type: "withdrawal", amount: a, date: new Date(), envelopeId: withdraw.id, memberId: firebaseUser.uid });
+    const now = new Date();
+    void addTx(hid, firebaseUser.uid, { type: "withdrawal", amount: a, date: now, envelopeId: withdraw.id, memberId: firebaseUser.uid });
+    if (toIncome) {
+      // Same as the Flutter app: money taken from savings counts as this month's income.
+      const names = ["из накоплений", "from savings", "מהחיסכון"];
+      const existing = cat.sources.find((s) => names.includes(s.name.trim().toLowerCase()));
+      const credit = (sourceId: string) => void addTx(hid, firebaseUser.uid, {
+        type: "income", amount: a, date: now, sourceId, memberId: firebaseUser.uid, note: withdraw.name,
+      });
+      if (existing) credit(existing.id);
+      else void saveSource(hid, null, t("pots.fromSavings"), cat.sources.length).then((ref) => { if (ref && "id" in ref) credit(ref.id); });
+    }
     setWithdraw(null); setAmount(""); setWError(false);
   };
 
@@ -157,6 +169,10 @@ export function Pots() {
               <input autoFocus inputMode="decimal" value={amount} onChange={(e) => { setWError(false); setAmount(e.target.value.replace(/[^\d.,]/g, "")); }} placeholder="0"
                 onKeyDown={(e) => { if (e.key === "Enter") doWithdraw(); if (e.key === "Escape") setWithdraw(null); }}
                 className="num h-14 w-full rounded-[14px] border border-ink/15 bg-white px-4 text-2xl font-bold outline-none focus:border-primary" />
+            </label>
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={toIncome} onChange={(e) => setToIncome(e.target.checked)} className="size-4 accent-[#3d7a5f]" />
+              {t("pots.toIncome")}
             </label>
             {wError && <p role="alert" className="text-sm font-semibold text-over-text">{t("pots.tooMuch")}</p>}
             <div className="flex gap-2">
