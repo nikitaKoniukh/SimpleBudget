@@ -1,0 +1,171 @@
+import { useState } from "react";
+import { Link, useLocation } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import { useSession } from "../data/session";
+import { addTx, useCatalog, type Debt } from "../v2/client";
+import { savingsPots, upcoming } from "../v2/view";
+import { ils, parseAmount } from "../lib/money";
+import { intlLocale } from "../i18n";
+import { SHARED } from "../v2/schema";
+
+function Ring({ value, color }: { value: number; color: string }) {
+  const c = 2 * Math.PI * 23;
+  return (
+    <div className="relative size-14">
+      <svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true">
+        <circle cx="28" cy="28" r="23" fill="none" stroke="#e8f0eb" strokeWidth="6" />
+        <circle cx="28" cy="28" r="23" fill="none" stroke={color} strokeWidth="6" strokeLinecap="round"
+          strokeDasharray={`${c * value} ${c}`} transform="rotate(-90 28 28)" />
+      </svg>
+      <span className="num absolute inset-0 grid place-items-center text-xs font-bold">{Math.round(value * 100)}%</span>
+    </div>
+  );
+}
+
+function monthsUntil(d: Date, now = new Date()) {
+  return Math.max(1, (d.getFullYear() - now.getFullYear()) * 12 + d.getMonth() - now.getMonth());
+}
+
+export function Pots() {
+  const { t, i18n } = useTranslation();
+  const loc = intlLocale(i18n.language);
+  const { search } = useLocation();
+  const { household, firebaseUser } = useSession();
+  const hid = household?.id ?? null;
+  const cat = useCatalog(hid);
+  const [withdraw, setWithdraw] = useState<{ id: string; name: string } | null>(null);
+  const [amount, setAmount] = useState("");
+  const [armedDebt, setArmedDebt] = useState<string | null>(null);
+  const [wError, setWError] = useState(false);
+
+  const pots = savingsPots(cat.groups, cat.envelopes);
+  const debts = cat.debts.filter((d) => d.status !== "archived");
+  const potTotal = pots.filter((p) => p.env.includeInTotal).reduce((a, p) => a + p.balance, 0);
+  const debtTotal = debts.reduce((a, d) => a + d.remaining, 0);
+  const groupColor = new Map(cat.groups.map((g) => [g.id, g.color]));
+
+  const payDebt = (d: Debt) => {
+    if (!hid || !firebaseUser) return;
+    void addTx(hid, firebaseUser.uid, { type: "loanPayment", amount: d.monthlyPayment ?? 0, date: new Date(), debtId: d.id, memberId: SHARED });
+  };
+  const doWithdraw = () => {
+    const a = parseAmount(amount);
+    const bal = pots.find((p) => p.env.id === withdraw?.id)?.balance ?? 0;
+    if (!a || a > bal) { setWError(true); return; }
+    if (!withdraw || !hid || !firebaseUser) return;
+    void addTx(hid, firebaseUser.uid, { type: "withdrawal", amount: a, date: new Date(), envelopeId: withdraw.id, memberId: firebaseUser.uid });
+    setWithdraw(null); setAmount(""); setWError(false);
+  };
+
+  return (
+    <div className="flex flex-col gap-3">
+      <h1 className="font-display text-[26px] font-semibold leading-[44px] tracking-tight">{t("pots.title")}</h1>
+
+      <section className="grid grid-cols-2 gap-1.5">
+        <div className="panel rounded-[14px] p-3"><div className="text-[11px] font-semibold text-muted">{t("pots.total")}</div><div className="num mt-0.5 text-lg font-bold">{ils(potTotal, loc)}</div></div>
+        <div className="panel rounded-[14px] p-3"><div className="text-[11px] font-semibold text-muted">{t("pots.debts")}</div><div className="num mt-0.5 text-lg font-bold">{ils(-debtTotal, loc)}</div></div>
+      </section>
+
+      <h2 className="mx-0.5 mt-1 text-[15px] font-bold">{t("pots.total")}</h2>
+      {pots.length === 0 ? <p className="panel p-4 text-muted">{t("pots.empty")}</p> : (
+        <section className="grid grid-cols-2 gap-2 lg:grid-cols-3">
+          {pots.map(({ env, balance, progress }) => {
+            const color = groupColor.get(env.groupId) ?? "#ffb74d";
+            const need = env.target && env.targetDate && balance < env.target
+              ? Math.ceil((env.target - balance) / monthsUntil(env.targetDate) / 100) * 100 : null;
+            return (
+              <div key={env.id} className="panel flex flex-col gap-2 p-3.5">
+                {progress !== undefined ? <Ring value={progress} color={color} /> : <span className="size-3 rounded-full" style={{ background: color }} />}
+                <div className="truncate text-sm font-semibold">{env.name}</div>
+                <div className="num text-[13px] text-muted">{ils(balance, loc)}{env.target ? ` / ${ils(env.target, loc)}` : ""}</div>
+                <div className="text-xs font-semibold text-primary-dark">
+                  {progress !== undefined && progress >= 1 ? t("pots.reached")
+                    : need && env.targetDate ? t("pots.perMonth", { date: env.targetDate.toLocaleDateString(loc, { month: "short", year: "numeric" }), amount: ils(need, loc) })
+                    : !env.target ? <span className="font-normal text-muted">{t("pots.noTarget")}</span> : null}
+                </div>
+                <div className="mt-auto flex gap-1.5 pt-1">
+                  <Link to={{ pathname: "/add", search: `?kind=deposit&env=${env.id}${search ? "&" + search.slice(1) : ""}` }}
+                    className="grid h-9 flex-1 place-items-center rounded-[10px] bg-primary text-xs font-semibold text-on-primary no-underline">{t("pots.deposit")}</Link>
+                  <button type="button" onClick={() => setWithdraw({ id: env.id, name: env.name })} disabled={balance <= 0}
+                    className="h-9 flex-1 rounded-[10px] bg-mint text-xs font-semibold text-ink disabled:opacity-40">{t("pots.withdraw")}</button>
+                </div>
+              </div>
+            );
+          })}
+        </section>
+      )}
+
+      {debts.length > 0 && (
+        <>
+          <h2 className="mx-0.5 mt-1 text-[15px] font-bold">{t("pots.debts")}</h2>
+          <section className="panel px-3.5 py-1">
+            {debts.map((d, i) => {
+              const paidShare = d.kind === "installment" && d.totalInstallments ? d.paidInstallments / d.totalInstallments
+                : d.original > 0 ? 1 - d.remaining / d.original : 0;
+              return (
+                <div key={d.id} className={`py-3 ${i < debts.length - 1 ? "border-b border-ink/5" : ""}`}>
+                  <div className="flex items-baseline justify-between gap-2"><span className="text-sm font-semibold">{d.name}</span><span className="num text-sm font-bold">{ils(d.remaining, loc)}</span></div>
+                  <div className="mt-2.5 h-1.5 overflow-hidden rounded-[3px] bg-[#f1e3e0]"><div className="h-full rounded-[3px] bg-[#e57373]" style={{ width: `${Math.min(1, paidShare) * 100}%` }} /></div>
+                  <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
+                    <span className="num">
+                      {[d.kind === "installment" && d.totalInstallments ? t("pots.payments", { paid: d.paidInstallments, total: d.totalInstallments }) : null,
+                        d.monthlyPayment ? t("pots.monthly", { amount: ils(d.monthlyPayment, loc) }) : null,
+                        d.dueDay ? t("pots.day", { day: d.dueDay }) : null].filter(Boolean).join(" · ")}
+                    </span>
+                    {d.status === "active" && d.monthlyPayment ? (
+                      armedDebt === d.id ? (
+                        <button type="button" onClick={() => { payDebt(d); setArmedDebt(null); }} className="h-8 rounded-[10px] bg-primary px-3 text-xs font-semibold text-on-primary">
+                          {t("pots.confirm")} · {ils(d.monthlyPayment, loc)}
+                        </button>
+                      ) : (
+                        <button type="button" onClick={() => setArmedDebt(d.id)} className="h-8 rounded-[10px] bg-mint px-3 text-xs font-semibold text-ink">
+                          {t("pots.pay")} · {ils(d.monthlyPayment, loc)}
+                        </button>
+                      )
+                    ) : null}
+                  </div>
+                </div>
+              );
+            })}
+          </section>
+        </>
+      )}
+
+      {cat.bills.length > 0 && (
+        <>
+          <h2 className="mx-0.5 mt-1 text-[15px] font-bold">{t("pots.bills")}</h2>
+          <section className="panel px-3.5 py-1">
+            {upcoming(cat.bills, new Date(), cat.bills.length).map(({ bill, inDays }, i, all) => (
+              <div key={bill.id} className={`flex items-center justify-between gap-3 py-2.5 text-sm ${i < all.length - 1 ? "border-b border-ink/5" : ""}`}>
+                <span className="min-w-0 truncate">{bill.name}</span>
+                <span className="flex shrink-0 items-center gap-3">
+                  <span className={`text-xs ${inDays <= 3 ? "font-semibold text-warn-text" : "text-muted"}`}>{inDays === 0 ? t("home.dueToday") : t("home.dueIn", { count: inDays })}</span>
+                  <span className="num font-semibold">{ils(bill.amount, loc)}</span>
+                </span>
+              </div>
+            ))}
+          </section>
+        </>
+      )}
+
+      {withdraw && (
+        <div className="fixed inset-0 z-50 grid place-items-end bg-ink/40 lg:place-items-center" role="dialog" aria-modal="true" aria-label={t("pots.withdrawTitle", { name: withdraw.name })}>
+          <div className="flex w-full max-w-[420px] flex-col gap-3 rounded-t-[24px] bg-surface p-5 pb-[calc(20px+env(safe-area-inset-bottom))] lg:rounded-[24px]">
+            <h2 className="text-base font-bold">{t("pots.withdrawTitle", { name: withdraw.name })}</h2>
+            <label>
+              <span className="sr-only">{t("pots.amount")}</span>
+              <input autoFocus inputMode="decimal" value={amount} onChange={(e) => { setWError(false); setAmount(e.target.value.replace(/[^\d.,]/g, "")); }} placeholder="0"
+                onKeyDown={(e) => { if (e.key === "Enter") doWithdraw(); if (e.key === "Escape") setWithdraw(null); }}
+                className="num h-14 w-full rounded-[14px] border border-ink/15 bg-white px-4 text-2xl font-bold outline-none focus:border-primary" />
+            </label>
+            {wError && <p role="alert" className="text-sm font-semibold text-over-text">{t("pots.tooMuch")}</p>}
+            <div className="flex gap-2">
+              <button type="button" onClick={() => setWithdraw(null)} className="h-12 flex-1 rounded-[14px] bg-mint font-semibold">{t("plan.cancel")}</button>
+              <button type="button" onClick={doWithdraw} className="h-12 flex-1 rounded-[14px] bg-primary font-semibold text-on-primary">{t("pots.confirm")}</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

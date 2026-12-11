@@ -27,6 +27,16 @@ export function Settings() {
               );
             })}
           </div>
+          {household.inviteCode && (
+            <div className="flex items-center gap-2.5 rounded-[14px] bg-mint px-3 py-2.5">
+              <div className="flex-1">
+                <div className="text-xs font-semibold text-muted">{t("settings.invite")}</div>
+                <div className="text-lg font-bold tracking-[3px]">{household.inviteCode}</div>
+              </div>
+              <button type="button" onClick={() => void navigator.clipboard?.writeText(household.inviteCode)}
+                className="h-10 rounded-[12px] bg-primary px-3.5 text-[13px] font-semibold text-on-primary">{t("settings.copy")}</button>
+            </div>
+          )}
         </section>
       )}
       <section className="panel p-4">

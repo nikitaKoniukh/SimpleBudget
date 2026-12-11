@@ -50,3 +50,16 @@ export const demoPeriod: Period = {
   id: m, status: "active", leftoverFromPrior: 0,
   plan: { rent: { amount: 680000 }, elec: { amount: 48000 }, groc: { amount: 400000 }, cafe1: { amount: 80000 }, fuel: { amount: 120000 }, club: { amount: 150000 } },
 };
+
+// Previous months for statistics (summaries only).
+import { shiftMonth } from "../lib/month";
+const hist = (k: number, income: number, spent: number, saved: number, debtPaid: number): Period => ({
+  id: shiftMonth(m, -k), status: "closed", leftoverFromPrior: 0, plan: demoPeriod.plan,
+  summary: { income, spent, saved, debtPaid, planned: 1478000, remaining: income - spent - saved - debtPaid,
+    byEnvelope: { groc: { spent: 410000, saved: 0 }, cafe1: { spent: 72000, saved: 0 }, rent: { spent: 680000, saved: 0 } },
+    byMember: { u1: Math.round(spent * 0.46), u2: Math.round(spent * 0.54) } },
+});
+export const demoHistory: Period[] = [
+  hist(1, 3187800, 1981755, 941200, 103600), hist(2, 3124900, 1851400, 941200, 103600),
+  hist(3, 3549000, 1966000, 1149200, 103600), hist(4, 2943000, 1509100, 941200, 638600), hist(5, 2980000, 2150000, 600000, 103600),
+];

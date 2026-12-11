@@ -44,7 +44,25 @@ export const ru = {
     t_expense: "Расход", t_income: "Доход", t_deposit: "В копилку", t_withdrawal: "Из копилки", t_adjustment: "Корректировка", t_loanPayment: "Платёж по кредиту",
     clear: "Сбросить",
   },
-  settings: { language: "Язык", family: "Семья", you: "это вы" },
+  plan: {
+    title: "План месяца", allocated: "Распределено", of: "из {{amount}}", free: "Свободно {{amount}}", overPlan: "План больше дохода на {{amount}}",
+    noPlan: "Плана на этот месяц ещё нет.", copyFrom: "Скопировать план: {{month}}", empty: "Пустой план",
+    lastMonth: "в прошлом месяце {{amount}}", avg3: "в среднем {{amount}}",
+    addEnvelope: "+ Подкатегория", addGroup: "+ Категория", name: "Название", add: "Добавить", cancel: "Отмена",
+    kind_monthly: "Ежемесячные", kind_spend: "Траты", kind_savings: "Копилки", archive: "В архив", income: "доход месяца",
+  },
+  pots: {
+    title: "Копилки и долги", total: "Копилки", debts: "Долги", bills: "Регулярные счета", deposit: "Внести", withdraw: "Снять",
+    noTarget: "без цели", perMonth: "к {{date}}: +{{amount}}/мес", reached: "цель достигнута",
+    payments: "{{paid}} из {{total}} платежей", pay: "Внести платёж", monthly: "{{amount}} / мес", day: "{{day}}-го числа",
+    withdrawTitle: "Снять из «{{name}}»", amount: "Сумма", confirm: "Подтвердить", empty: "Копилок пока нет.", tooMuch: "Сумма больше остатка в копилке.",
+  },
+  stats: {
+    title: "Статистика", incomeVsSpend: "Доходы и расходы", income: "Доход", spend: "Расход", saved: "Отложено за период {{amount}}",
+    byCategory: "Расходы по категориям", byMember: "Кто сколько потратил", tags: "Теги", months6: "6 мес", year: "Год", month: "Месяц",
+    noData: "Пока нет данных.",
+  },
+  settings: { language: "Язык", family: "Семья", you: "это вы", invite: "Код приглашения", copy: "Скопировать" },
 };
 
 type Strings = typeof ru;
@@ -95,7 +113,25 @@ export const en: Strings = {
     t_expense: "Expense", t_income: "Income", t_deposit: "To savings", t_withdrawal: "From savings", t_adjustment: "Adjustment", t_loanPayment: "Loan payment",
     clear: "Clear",
   },
-  settings: { language: "Language", family: "Family", you: "you" },
+  plan: {
+    title: "Month plan", allocated: "Allocated", of: "of {{amount}}", free: "Free {{amount}}", overPlan: "Plan exceeds income by {{amount}}",
+    noPlan: "No plan for this month yet.", copyFrom: "Copy plan from {{month}}", empty: "Empty plan",
+    lastMonth: "last month {{amount}}", avg3: "average {{amount}}",
+    addEnvelope: "+ Subcategory", addGroup: "+ Category", name: "Name", add: "Add", cancel: "Cancel",
+    kind_monthly: "Monthly", kind_spend: "Spending", kind_savings: "Savings", archive: "Archive", income: "month income",
+  },
+  pots: {
+    title: "Savings & debts", total: "Savings", debts: "Debts", bills: "Recurring bills", deposit: "Add", withdraw: "Withdraw",
+    noTarget: "no goal", perMonth: "by {{date}}: +{{amount}}/mo", reached: "goal reached",
+    payments: "{{paid}} of {{total}} payments", pay: "Log payment", monthly: "{{amount}} / mo", day: "on day {{day}}",
+    withdrawTitle: "Withdraw from “{{name}}”", amount: "Amount", confirm: "Confirm", empty: "No savings pots yet.", tooMuch: "That is more than the pot holds.",
+  },
+  stats: {
+    title: "Statistics", incomeVsSpend: "Income and expenses", income: "Income", spend: "Expenses", saved: "Saved in period {{amount}}",
+    byCategory: "Expenses by category", byMember: "Who spent what", tags: "Tags", months6: "6 mo", year: "Year", month: "Month",
+    noData: "No data yet.",
+  },
+  settings: { language: "Language", family: "Family", you: "you", invite: "Invite code", copy: "Copy" },
 };
 
 export const he: Strings = {
@@ -144,5 +180,23 @@ export const he: Strings = {
     t_expense: "הוצאה", t_income: "הכנסה", t_deposit: "לחיסכון", t_withdrawal: "מהחיסכון", t_adjustment: "תיקון", t_loanPayment: "תשלום הלוואה",
     clear: "ניקוי",
   },
-  settings: { language: "שפה", family: "משפחה", you: "זה את/ה" },
+  plan: {
+    title: "תכנון החודש", allocated: "הוקצה", of: "מתוך {{amount}}", free: "פנוי {{amount}}", overPlan: "התכנון גבוה מההכנסה ב-{{amount}}",
+    noPlan: "אין עדיין תכנון לחודש הזה.", copyFrom: "העתקת תכנון: {{month}}", empty: "תכנון ריק",
+    lastMonth: "בחודש שעבר {{amount}}", avg3: "ממוצע {{amount}}",
+    addEnvelope: "+ תת-קטגוריה", addGroup: "+ קטגוריה", name: "שם", add: "הוספה", cancel: "ביטול",
+    kind_monthly: "חודשיות", kind_spend: "הוצאות", kind_savings: "חסכונות", archive: "לארכיון", income: "הכנסת החודש",
+  },
+  pots: {
+    title: "חסכונות וחובות", total: "חסכונות", debts: "חובות", bills: "חשבונות קבועים", deposit: "הפקדה", withdraw: "משיכה",
+    noTarget: "ללא יעד", perMonth: "עד {{date}}: +{{amount}} לחודש", reached: "היעד הושג",
+    payments: "{{paid}} מתוך {{total}} תשלומים", pay: "רישום תשלום", monthly: "{{amount}} לחודש", day: "ב-{{day}} לחודש",
+    withdrawTitle: "משיכה מ„{{name}}”", amount: "סכום", confirm: "אישור", empty: "אין עדיין קופות חיסכון.", tooMuch: "הסכום גבוה מהיתרה בקופה.",
+  },
+  stats: {
+    title: "סטטיסטיקה", incomeVsSpend: "הכנסות והוצאות", income: "הכנסה", spend: "הוצאה", saved: "נחסך בתקופה {{amount}}",
+    byCategory: "הוצאות לפי קטגוריה", byMember: "מי הוציא כמה", tags: "תגיות", months6: "6 חודשים", year: "שנה", month: "חודש",
+    noData: "אין עדיין נתונים.",
+  },
+  settings: { language: "שפה", family: "משפחה", you: "זה את/ה", invite: "קוד הזמנה", copy: "העתקה" },
 };

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useSession } from "../data/session";
 import { addTx, useCatalog, useMonthTx, usePeriod, type Envelope } from "../v2/client";
@@ -31,7 +31,10 @@ export function QuickAdd() {
   const monthTx = useMonthTx(hid, monthIdOf(today));
   const period = usePeriod(hid, monthIdOf(today));
 
-  const [kind, setKind] = useState<Kind>("expense");
+  const [params] = useSearchParams();
+  const presetKind = params.get("kind");
+  const presetEnv = params.get("env");
+  const [kind, setKind] = useState<Kind>(presetKind === "deposit" || presetKind === "income" ? presetKind : "expense");
   const [amount, setAmount] = useState("");
   const [target, setTarget] = useState<string | null>(null);
   const [showAll, setShowAll] = useState(false);
@@ -49,7 +52,9 @@ export function QuickAdd() {
   }, [kind, cat, monthTx.data]);
 
   // Pick the most used one so a typical entry is: amount → save.
-  useEffect(() => { setTarget(options[0]?.id ?? null); }, [kind, options.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    setTarget(presetEnv && options.some((o) => o.id === presetEnv) ? presetEnv : options[0]?.id ?? null);
+  }, [kind, options.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const recentTags = useMemo(() => {
     const c = new Map<string, number>();

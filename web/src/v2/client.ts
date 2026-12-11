@@ -1,6 +1,6 @@
 // v2 read/write layer for the web app. Money in agorot; convert only for display.
 import {
-  addDoc, collection, deleteDoc, doc, limit, onSnapshot, orderBy, query, serverTimestamp, Timestamp, updateDoc, where,
+  addDoc, collection, deleteDoc, deleteField, doc, limit, onSnapshot, orderBy, query, serverTimestamp, setDoc, Timestamp, updateDoc, where,
   type QueryConstraint,
 } from "firebase/firestore";
 import { useEffect, useMemo, useState } from "react";
@@ -151,4 +151,52 @@ export function deleteTx(hid: string, id: string) {
 
 export function updateTxNote(hid: string, id: string, note: string) {
   return updateDoc(doc(db, `households/${hid}/transactions/${id}`), { note, tags: tagsFromNote(note), updatedAt: serverTimestamp() });
+}
+
+/** All periods (months) of the household, newest first — for statistics and plan copy. */
+export function usePeriods(hid: string | null): Live<Period[]> {
+  if (DEMO) return { data: [demo.demoPeriod, ...demo.demoHistory], loading: false };
+  return usePeriodsLive(hid);
+}
+function usePeriodsLive(hid: string | null) {
+  const r = useLiveQuery(hp(hid, "periods"), [], "", (id, d) => parse.period(id, d));
+  return useMemo(() => ({ ...r, data: [...r.data].sort((a, b) => b.id.localeCompare(a.id)) }), [r]);
+}
+
+const demoNoop = () => Promise.resolve();
+
+export function createPeriod(hid: string, monthId: string, plan: Record<string, PlanLine>) {
+  if (DEMO) { demo.demoPeriod.id = monthId; demo.demoPeriod.plan = { ...plan }; return demoNoop(); }
+  return setDoc(doc(db, `households/${hid}/periods/${monthId}`), { status: "active", leftoverFromPrior: 0, plan, createdAt: serverTimestamp() });
+}
+
+/** amount in agorot; 0 removes the line. */
+export function setPlanAmount(hid: string, monthId: string, envelopeId: string, amount: number) {
+  if (DEMO) { if (amount) demo.demoPeriod.plan[envelopeId] = { amount }; else delete demo.demoPeriod.plan[envelopeId]; return demoNoop(); }
+  return updateDoc(doc(db, `households/${hid}/periods/${monthId}`),
+    amount > 0 ? { [`plan.${envelopeId}.amount`]: Math.round(amount) } : { [`plan.${envelopeId}`]: deleteField() });
+}
+
+export function addEnvelope(hid: string, groupId: string, name: string, order: number) {
+  const data = { groupId, name: name.trim(), order, archived: false, includeInTotal: true, openingBalance: 0 };
+  if (DEMO) { demo.demoEnvelopes.push({ id: `env${Date.now()}`, ...data }); return demoNoop(); }
+  return addDoc(collection(db, `households/${hid}/envelopes`), data);
+}
+
+export function addGroup(hid: string, name: string, kind: GroupKind, color: string, order: number) {
+  const data = { name: name.trim(), kind, color, icon: "category", order, archived: false };
+  if (DEMO) { demo.demoGroups.push({ id: `grp${Date.now()}`, ...data }); return demoNoop(); }
+  return addDoc(collection(db, `households/${hid}/groups`), data);
+}
+
+export function setEnvelopeArchived(hid: string, id: string, archived: boolean) {
+  if (DEMO) { const e = demo.demoEnvelopes.find((x) => x.id === id); if (e) e.archived = archived; return demoNoop(); }
+  return updateDoc(doc(db, `households/${hid}/envelopes/${id}`), { archived });
+}
+
+export function setEnvelopeTarget(hid: string, id: string, target: number | null, targetDate: Date | null) {
+  if (DEMO) { const e = demo.demoEnvelopes.find((x) => x.id === id); if (e) { e.target = target ?? undefined; e.targetDate = targetDate ?? undefined; } return demoNoop(); }
+  return updateDoc(doc(db, `households/${hid}/envelopes/${id}`), {
+    target: target ?? deleteField(), targetDate: targetDate ? Timestamp.fromDate(targetDate) : deleteField(),
+  });
 }
