@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
-  deleteEnvelope, mergeEnvelope, updateEnvelope, updateGroupLook, type Envelope, type Group,
+  deleteEnvelope, mergeEnvelope, setGroupArchived, updateEnvelope, updateGroupLook, type Envelope, type Group,
 } from "../v2/client";
 import { CATEGORY_ICONS, CategoryIcon, TINTS, tintFor } from "../lib/categoryStyle";
 
@@ -104,7 +104,7 @@ export function CategorySheet({ hid, target, groups, envelopes, onClose }: {
         </div>
         {armed === "delete" ? (
           <button type="button" disabled={busy}
-            onClick={() => void run(() => (e ? deleteEnvelope(hid, e.id) : updateGroupLook(hid, g!.id, { archived: true })))}
+            onClick={() => void run(() => (e ? deleteEnvelope(hid, e.id) : setGroupArchived(hid, g!.id, true)))}
             className="h-11 rounded-[12px] bg-over text-sm font-semibold text-white">{t("catx.deleteConfirm")}</button>
         ) : (
           <button type="button" onClick={() => setArmed("delete")} className="h-10 text-sm font-semibold text-over-text">

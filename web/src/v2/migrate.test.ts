@@ -83,8 +83,8 @@ describe("migrate v1 → v2", () => {
     expect(byPath(r, "debts/car")).toMatchObject({ openingRemaining: 4480000, openingPaidInstallments: 21 });
   });
 
-  it("writes aggregates", () => {
-    expect(byPath(r, "periods/2026-11")).toMatchObject({ summary: { income: 1280000, spent: 31240, saved: 150000, debtPaid: 125000, planned: 400000, byMember: { u2: 31240 } } });
+  it("writes aggregates (archived subcategory spending still counts)", () => {
+    expect(byPath(r, "periods/2026-11")).toMatchObject({ summary: { income: 1280000, spent: 36240, saved: 150000, debtPaid: 125000, planned: 400000, byMember: { u2: 31240 } } });
     expect(byPath(r, "envelopes/trip")).toMatchObject({ balance: 1810000 });
     expect(byPath(r, "debts/car")).toMatchObject({ remaining: 4230000, paidInstallments: 23 });
   });

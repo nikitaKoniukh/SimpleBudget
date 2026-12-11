@@ -5,7 +5,8 @@ const { initializeApp } = require("firebase-admin/app");
 const { getAuth } = require("firebase-admin/auth");
 const { getFirestore } = require("firebase-admin/firestore");
 
-setGlobalOptions({ region: "us-central1" });
+// Everything runs next to the Firestore database (europe-west1).
+setGlobalOptions({ region: "europe-west1" });
 initializeApp();
 
 /**

@@ -5,7 +5,7 @@ import {
   addEnvelope, addGroup, createPeriod, setPlanAmount, useCatalog, useMonthTx, usePeriod, usePeriods,
   type Envelope, type Group,
 } from "../v2/client";
-import { liveSet, totals } from "../v2/view";
+import { liveSet, totals, debtMonthly } from "../v2/view";
 import { monthLabel } from "../lib/month";
 import { ils, parseAmount } from "../lib/money";
 import { intlLocale } from "../i18n";
@@ -90,7 +90,8 @@ export function Plan() {
   const plan = period.data?.plan ?? {};
   const planned = Object.entries(plan).reduce((a, [id, l]) => a + (live.has(id) ? l.amount : 0), 0);
   const income = totals(txs.data, cat.envelopes).income || previous[0]?.summary?.income || 0;
-  const free = income - planned;
+  const loans = debtMonthly(cat.debts);
+  const free = income - planned - loans;
 
   const hints = useMemo(() => {
     const last = previous[0]?.summary?.byEnvelope ?? {};
@@ -139,8 +140,13 @@ export function Plan() {
               <span className="num text-[15px]"><b className="font-bold">{ils(planned, loc)}</b> <span className="text-muted">{t("plan.of", { amount: ils(income, loc) })}</span></span>
             </div>
             <div className="h-2.5 overflow-hidden rounded-[5px] bg-mint">
-              <div className={free < 0 ? "h-full bg-over" : "h-full bg-primary"} style={{ width: `${income > 0 ? Math.min(100, (planned / income) * 100) : 0}%` }} />
+              <div className={free < 0 ? "h-full bg-over" : "h-full bg-primary"} style={{ width: `${income > 0 ? Math.min(100, ((planned + loans) / income) * 100) : 0}%` }} />
             </div>
+            {loans > 0 && (
+              <div className="num flex items-baseline justify-between gap-2 text-[13px] text-muted">
+                <span>{t("plan.loans")}</span><span>{ils(loans, loc)}</span>
+              </div>
+            )}
             <div className={`num text-end text-[13px] font-bold ${free < 0 ? "text-over-text" : "text-primary"}`}>
               {free < 0 ? t("plan.overPlan", { amount: ils(-free, loc) }) : t("plan.free", { amount: ils(free, loc) })}
             </div>

@@ -2,7 +2,9 @@ import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useSession } from "../data/session";
-import { addEnvelope, addTx, saveSource, setEnvelopeTarget, updateEnvelope, useCatalog, type Debt, type Envelope } from "../v2/client";
+import { addEnvelope, addTx, saveSource, setEnvelopeTarget, updateEnvelope, useCatalog, useMonthTx, type Debt, type Envelope } from "../v2/client";
+import { debtsPaid } from "../v2/view";
+import { monthIdOf } from "../lib/month";
 import { savingsPots, upcoming } from "../v2/view";
 import { ils, parseAmount } from "../lib/money";
 import { intlLocale } from "../i18n";
@@ -72,6 +74,8 @@ export function Pots() {
 
   const pots = savingsPots(cat.groups, cat.envelopes);
   const debts = cat.debts.filter((d) => d.status !== "archived");
+  const thisMonth = useMonthTx(hid, monthIdOf(new Date()));
+  const paidNow = debtsPaid(thisMonth.data);
   const potTotal = pots.filter((p) => p.env.includeInTotal).reduce((a, p) => a + p.balance, 0);
   const debtTotal = debts.reduce((a, d) => a + d.remaining, 0);
   const groupColor = new Map(cat.groups.map((g) => [g.id, g.color]));
@@ -174,6 +178,11 @@ export function Pots() {
                         <button type="button" onClick={() => { payDebt(d); setArmedDebt(null); }} className="h-8 rounded-[10px] bg-primary px-3 text-xs font-semibold text-on-primary">
                           {t("pots.confirm")} · {ils(d.monthlyPayment, loc)}
                         </button>
+                      ) : paidNow.has(d.id) ? (
+                        <span className="flex items-center gap-2">
+                          <span className="font-semibold text-primary">{t("pots.paidThisMonth")}</span>
+                          <button type="button" onClick={() => setArmedDebt(d.id)} className="h-8 px-1 text-xs font-semibold text-muted underline">{t("pots.payExtra")}</button>
+                        </span>
                       ) : (
                         <button type="button" onClick={() => setArmedDebt(d.id)} className="h-8 rounded-[10px] bg-mint px-3 text-xs font-semibold text-ink">
                           {t("pots.pay")} · {ils(d.monthlyPayment, loc)}

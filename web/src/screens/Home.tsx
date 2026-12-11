@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useSession } from "../data/session";
 import { useCatalog, useMonthTx, usePeriod, type Tx } from "../v2/client";
 import { billPaid, groupRows, savingsPots, totals, upcoming } from "../v2/view";
-import { daysLeft, monthIdOf } from "../lib/month";
+import { daysLeft, monthIdOf, monthLabel, shiftMonth } from "../lib/month";
 import { ils } from "../lib/money";
 import { intlLocale } from "../i18n";
 import { useMonthParam } from "../lib/useMonthParam";
@@ -33,6 +33,8 @@ export function Home() {
   const cat = useCatalog(hid);
   const txs = useMonthTx(hid, monthId);
   const period = usePeriod(hid, monthId);
+  const prevMonth = shiftMonth(monthId, -1);
+  const prevTx = useMonthTx(hid, prevMonth);
 
   const today = new Date();
   const isCurrent = monthId === monthIdOf(today);
@@ -47,7 +49,10 @@ export function Home() {
   const varPlan = daily_.reduce((a, r) => a + r.planned, 0);
   const varSpent = daily_.reduce((a, r) => a + r.spent, 0);
   const spentShare = varPlan > 0 ? Math.min(1, varSpent / varPlan) : 0;
-  const budgets = rows.filter((r) => r.planned > 0).sort((a, b) => b.spent / b.planned - a.spent / a.planned).slice(0, 5);
+  // Spending outside the plan (no plan line, or a hidden category) — shown so rows add up to the total.
+  const unplanned = rows.filter((r) => r.planned === 0 || r.group.archived).reduce((a, r) => a + r.spent, 0);
+  const carry = prevTx.data.length ? totals(prevTx.data).remaining : 0;
+  const budgets = rows.filter((r) => r.planned > 0 && !r.group.archived).sort((a, b) => b.spent / b.planned - a.spent / a.planned).slice(0, 5);
   // Due within 3 days of this month and not paid yet (paid early → no reminder).
   const bills = isCurrent ? upcoming(cat.bills, today, 10).filter((b) => b.inDays <= 3 && !(b.inDays < 28 && billPaid(b.bill, txs.data))) : [];
   const recent = [...txs.data].filter((x) => x.type !== "adjustment").sort((a, b) => b.date.getTime() - a.date.getTime()).slice(0, 5);
@@ -100,6 +105,11 @@ export function Home() {
               </div>
               {isCurrent && left > 0 && (
                 <div className="mt-2 text-sm text-muted">{t("h2.days", { count: left })}</div>
+              )}
+              {carry !== 0 && (
+                <div className="num mt-1 text-[13px] text-muted">
+                  {t(carry > 0 ? "h2.carryPlus" : "h2.carryMinus", { amount: ils(Math.round(Math.abs(carry) / 100) * 100, loc), month: monthLabel(prevMonth, loc) })}
+                </div>
               )}
 
               {varPlan > 0 && (<>
@@ -171,6 +181,13 @@ export function Home() {
                     </Link>
                   );
                 })}
+                {unplanned > 0 && (
+                  <Link to={{ pathname: "/activity", search: keep }} className="flex items-center gap-3 border-t border-ink/5 py-2.5 text-ink no-underline">
+                    <CategoryIcon icon="category" color="#a69c8c" size={36} />
+                    <span className="min-w-0 flex-1 truncate text-sm">{t("h2.unplanned")}</span>
+                    <span className="num shrink-0 text-[13px] text-muted">{ils(unplanned, loc)}</span>
+                  </Link>
+                )}
               </div>
             </section>
 

@@ -95,7 +95,11 @@ export function tagsFromNote(note?: string): string[] {
   return [...out];
 }
 
-/** Same formula as the Flutter app's Home hero. */
+/**
+ * Month totals. Every transaction counts, archived subcategories included, so hiding or
+ * deleting a category never rewrites past months. `liveEnvelopes` reproduces the old
+ * Flutter rule (archived excluded) and is only used to reconcile the migration.
+ */
 export function periodTotals(txs: Pick<TxDoc, "type" | "amount" | "envelopeId">[], liveEnvelopes?: Set<string>) {
   let income = 0, spent = 0, saved = 0, debtPaid = 0;
   const live = (id?: string) => !liveEnvelopes || (id !== undefined && liveEnvelopes.has(id));
@@ -137,11 +141,11 @@ export function periodSummary(
   liveEnvelopes: Set<string>,
   plan: Record<string, { amount: number }> = {},
 ): PeriodSummary {
-  const t = periodTotals(txs, liveEnvelopes);
+  const t = periodTotals(txs);
   const byEnvelope: PeriodSummary["byEnvelope"] = {};
   const byMember: PeriodSummary["byMember"] = {};
   for (const x of txs) {
-    if (!x.envelopeId || !liveEnvelopes.has(x.envelopeId)) continue;
+    if (!x.envelopeId) continue;
     if (x.type === "expense") {
       (byEnvelope[x.envelopeId] ??= { spent: 0, saved: 0 }).spent += x.amount;
       byMember[x.memberId || SHARED] = (byMember[x.memberId || SHARED] ?? 0) + x.amount;

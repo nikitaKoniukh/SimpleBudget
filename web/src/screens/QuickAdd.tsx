@@ -42,7 +42,13 @@ export function QuickAdd() {
   const [target, setTarget] = useState<string | null>(null);
   const [showAll, setShowAll] = useState(false);
   const [member, setMember] = useState<string>(firebaseUser?.uid ?? SHARED);
-  const [day, setDay] = useState(isoDay(today));
+  // Opened while looking at another month → default to that month (its last day), not today.
+  const viewed = params.get("m");
+  const [day, setDay] = useState(() => {
+    if (!viewed || !/^\d{4}-\d{2}$/.test(viewed) || viewed >= monthIdOf(today)) return isoDay(today);
+    const [vy, vm] = viewed.split("-").map(Number);
+    return isoDay(new Date(vy!, vm!, 0));
+  });
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [prefilled, setPrefilled] = useState(false);

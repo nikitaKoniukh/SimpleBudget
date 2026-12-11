@@ -3,7 +3,7 @@ import { Link, useLocation, useParams, useSearchParams } from "react-router-dom"
 import { useTranslation } from "react-i18next";
 import { useSession } from "../data/session";
 import {
-  removeBill, removeDebt, saveBill, saveDebt, saveSource, updateEnvelope, updateGroup, useCatalog, useDebtPayments,
+  removeBill, removeDebt, saveBill, saveDebt, saveSource, updateEnvelope, setGroupArchived, useCatalog, useDebtPayments,
   type Bill, type Debt, type DebtInput, type Envelope, type Group,
 } from "../v2/client";
 import { ils, parseAmount } from "../lib/money";
@@ -64,7 +64,7 @@ function Categories({ hid }: { hid: string }) {
               <h2 className="min-w-0 flex-1 truncate text-[15px] font-bold">{g.name}</h2>
               <span className="text-[13px] font-semibold text-primary">{t("catx.edit")}</span>
             </button>
-            {g.archived && <button type="button" onClick={() => void updateGroup(hid, g.id, { archived: false })} className="h-9 shrink-0 px-2 text-[13px] font-semibold text-muted">{t("mng.restore")}</button>}
+            {g.archived && <button type="button" onClick={() => void setGroupArchived(hid, g.id, false)} className="h-9 shrink-0 px-2 text-[13px] font-semibold text-muted">{t("mng.restore")}</button>}
           </div>
           {envsOf(g).map((e) => (
             <div key={e.id} className={`flex items-center gap-2 border-t border-ink/5 ps-[42px] ${e.archived ? "opacity-60" : ""}`}>

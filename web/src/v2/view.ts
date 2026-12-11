@@ -1,22 +1,30 @@
 // Derived views for screens (all amounts in agorot).
 import { periodTotals } from "./schema";
-import type { Bill, Envelope, Group, Period, Tx } from "./client";
+import type { Bill, Debt, Envelope, Group, Period, Tx } from "./client";
 
 export const liveSet = (envs: Envelope[]) => new Set(envs.filter((e) => !e.archived).map((e) => e.id));
 
-export function totals(txs: Tx[], envs: Envelope[]) {
-  return periodTotals(txs, liveSet(envs));
+export function totals(txs: Tx[], _envs?: Envelope[]) {
+  return periodTotals(txs);
 }
+
+/** Monthly payments of active loans: committed money the plan must leave room for. */
+export const debtMonthly = (debts: Debt[]) =>
+  debts.filter((d) => d.status === "active" && d.remaining > 0).reduce((a, d) => a + (d.monthlyPayment ?? 0), 0);
+
+/** Loans already paid in this month's transactions. */
+export const debtsPaid = (monthTx: Tx[]) => new Set(monthTx.filter((t) => t.type === "loanPayment" && t.debtId).map((t) => t.debtId!));
 
 export type RowState = "ok" | "warn" | "over";
 export interface GroupRow { group: Group; planned: number; spent: number; state: RowState }
 
 export function groupRows(groups: Group[], envs: Envelope[], txs: Tx[], period: Period | null, warnAt = 0.8): GroupRow[] {
-  const envGroup = new Map(envs.filter((e) => !e.archived).map((e) => [e.id, e.groupId]));
+  const envGroup = new Map(envs.map((e) => [e.id, e.groupId]));
+  const live = liveSet(envs);
   const planned = new Map<string, number>();
   const spent = new Map<string, number>();
   for (const [envId, line] of Object.entries(period?.plan ?? {})) {
-    const g = envGroup.get(envId);
+    const g = live.has(envId) ? envGroup.get(envId) : undefined;
     if (g) planned.set(g, (planned.get(g) ?? 0) + (line.amount || 0));
   }
   for (const t of txs) {
@@ -25,13 +33,13 @@ export function groupRows(groups: Group[], envs: Envelope[], txs: Tx[], period: 
     if (g) spent.set(g, (spent.get(g) ?? 0) + t.amount);
   }
   return groups
-    .filter((g) => g.kind !== "savings" && !g.archived)
+    .filter((g) => g.kind !== "savings")
     .map((group) => {
       const p = planned.get(group.id) ?? 0, sp = spent.get(group.id) ?? 0;
       const state: RowState = p > 0 && sp > p ? "over" : p > 0 && sp / p >= warnAt ? "warn" : "ok";
       return { group, planned: p, spent: sp, state };
     })
-    .filter((r) => r.planned > 0 || r.spent > 0);
+    .filter((r) => (r.planned > 0 && !r.group.archived) || r.spent > 0);
 }
 
 /** The Flutter app's automatic "Leftover" pot; the web app has no rollover, so an empty one is hidden. */

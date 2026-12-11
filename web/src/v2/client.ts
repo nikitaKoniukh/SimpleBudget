@@ -93,7 +93,7 @@ export function useMonthTx(hid: string | null, monthId: string): Live<Tx[]> {
 }
 
 /** Search across months: by tag server-side, otherwise the latest N, filtered client-side. */
-export function useTxSearch(hid: string | null, tag: string | null, max = 500): Live<Tx[]> {
+export function useTxSearch(hid: string | null, tag: string | null, max = 20000): Live<Tx[]> {
   if (DEMO) return { data: demo.demoTx.filter((t) => !tag || t.tags.includes(tag)), loading: false };
   return useTxSearchLive(hid, tag, max);
 }
@@ -366,6 +366,21 @@ export async function deleteEnvelope(hid: string, id: string): Promise<"deleted"
   if (!used.empty) { await updateDoc(doc(db, `households/${hid}/envelopes/${id}`), { archived: true }); return "archived"; }
   await deleteDoc(doc(db, `households/${hid}/envelopes/${id}`));
   return "deleted";
+}
+
+/** Hide or restore a category together with its subcategories, so lists and totals agree. */
+export async function setGroupArchived(hid: string, id: string, archived: boolean) {
+  if (DEMO) {
+    const g = demo.demoGroups.find((x) => x.id === id); if (g) g.archived = archived;
+    for (const e of demo.demoEnvelopes) if (e.groupId === id) e.archived = archived;
+    return;
+  }
+  const { getDocs, writeBatch } = await import("firebase/firestore");
+  const envs = await getDocs(query(collection(db, `households/${hid}/envelopes`), where("groupId", "==", id)));
+  const b = writeBatch(db);
+  b.update(doc(db, `households/${hid}/groups/${id}`), { archived });
+  envs.docs.forEach((d) => b.update(d.ref, { archived }));
+  return reportWriteErrors(b.commit());
 }
 
 export function updateGroupLook(hid: string, id: string, patch: { name?: string; icon?: string; color?: string; archived?: boolean }) {

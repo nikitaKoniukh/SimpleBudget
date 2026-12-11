@@ -7,7 +7,7 @@ export const ru = {
   loading: "Загрузка…",
   nav: { home: "Главная", activity: "Операции", stats: "Статистика", pots: "Копилки", plan: "План", settings: "Настройки", budget: "Бюджет" },
   h2: {
-    canToday: "Можно потратить сегодня", everyday: "Повседневные траты", leftMonth: "Осталось на месяц", days: "ещё {{count}} дн.", overMonth: "Перерасход за месяц",
+    canToday: "Можно потратить сегодня", everyday: "Повседневные траты", leftMonth: "Осталось на месяц", days: "ещё {{count}} дн.", overMonth: "Перерасход за месяц", unplanned: "Вне плана", carryPlus: "С {{month}} осталось {{amount}}", carryMinus: "{{month}} закрыт с перерасходом {{amount}}",
     onTrack: "Идёте в графике", ahead: "Тратите быстрее плана", slow: "Тратите медленнее плана", today: "сегодня",
     income: "Доход", spent: "Расход", saved: "Отложено", attention: "Внимание", budgets: "Бюджеты", all: "Все",
     recent: "Последние операции", capital: "Копилки {{pots}} · Долги {{debts}}", over: "перерасход {{amount}}",
@@ -53,7 +53,7 @@ export const ru = {
     clear: "Сбросить",
   },
   plan: {
-    title: "План месяца", allocated: "Распределено", of: "из {{amount}}", free: "Свободно {{amount}}", overPlan: "План больше дохода на {{amount}}",
+    title: "План месяца", allocated: "Распределено", of: "из {{amount}}", free: "Свободно {{amount}}", overPlan: "План больше дохода на {{amount}}", loans: "Платежи по кредитам",
     noPlan: "Плана на этот месяц ещё нет.", copyFrom: "Скопировать план: {{month}}", empty: "Пустой план",
     lastMonth: "прошлый месяц {{amount}}", avg3: "среднее {{amount}}",
     addEnvelope: "+ Подкатегория", addGroup: "+ Категория", name: "Название", add: "Добавить", cancel: "Отмена",
@@ -62,7 +62,7 @@ export const ru = {
   pots: {
     title: "Копилки и долги", total: "Копилки", debts: "Долги", bills: "Регулярные счета", deposit: "Внести", withdraw: "Снять",
     noTarget: "без цели", perMonth: "к {{date}}: +{{amount}}/мес", reached: "цель достигнута",
-    payments: "{{paid}} из {{total}} платежей", pay: "Внести платёж", monthly: "{{amount}} / мес", day: "{{day}}-го числа",
+    payments: "{{paid}} из {{total}} платежей", pay: "Внести платёж", paidThisMonth: "Оплачено в этом месяце", payExtra: "ещё платёж", monthly: "{{amount}} / мес", day: "{{day}}-го числа",
     withdrawTitle: "Снять из «{{name}}»", amount: "Сумма", confirm: "Подтвердить", empty: "Копилок пока нет.", tooMuch: "Сумма больше остатка в копилке.", toIncome: "Зачислить в доход этого месяца", fromSavings: "Из накоплений", newPot: "Новая копилка", editPot: "Копилка", target: "Цель, ₪", targetDate: "Срок", archivePot: "Убрать копилку в архив",
   },
   stats: {
@@ -107,7 +107,7 @@ export const en: Strings = {
   loading: "Loading…",
   nav: { home: "Home", activity: "Activity", stats: "Statistics", pots: "Savings", plan: "Plan", settings: "Settings", budget: "Budget" },
   h2: {
-    canToday: "You can spend today", everyday: "Everyday spending", leftMonth: "Left this month", days: "{{count}} days to go", overMonth: "Over this month",
+    canToday: "You can spend today", everyday: "Everyday spending", leftMonth: "Left this month", days: "{{count}} days to go", overMonth: "Over this month", unplanned: "Outside the plan", carryPlus: "{{amount}} left over from {{month}}", carryMinus: "{{month}} ended {{amount}} over",
     onTrack: "On track", ahead: "Spending faster than planned", slow: "Spending slower than planned", today: "today",
     income: "Income", spent: "Spent", saved: "Saved", attention: "Needs attention", budgets: "Budgets", all: "All",
     recent: "Recent", capital: "Savings {{pots}} · Debts {{debts}}", over: "over by {{amount}}",
@@ -153,7 +153,7 @@ export const en: Strings = {
     clear: "Clear",
   },
   plan: {
-    title: "Month plan", allocated: "Allocated", of: "of {{amount}}", free: "Free {{amount}}", overPlan: "Plan exceeds income by {{amount}}",
+    title: "Month plan", allocated: "Allocated", of: "of {{amount}}", free: "Free {{amount}}", overPlan: "Plan exceeds income by {{amount}}", loans: "Loan payments",
     noPlan: "No plan for this month yet.", copyFrom: "Copy plan from {{month}}", empty: "Empty plan",
     lastMonth: "last month {{amount}}", avg3: "avg {{amount}}",
     addEnvelope: "+ Subcategory", addGroup: "+ Category", name: "Name", add: "Add", cancel: "Cancel",
@@ -162,7 +162,7 @@ export const en: Strings = {
   pots: {
     title: "Savings & debts", total: "Savings", debts: "Debts", bills: "Recurring bills", deposit: "Add", withdraw: "Withdraw",
     noTarget: "no goal", perMonth: "by {{date}}: +{{amount}}/mo", reached: "goal reached",
-    payments: "{{paid}} of {{total}} payments", pay: "Log payment", monthly: "{{amount}} / mo", day: "on day {{day}}",
+    payments: "{{paid}} of {{total}} payments", pay: "Log payment", paidThisMonth: "Paid this month", payExtra: "extra payment", monthly: "{{amount}} / mo", day: "on day {{day}}",
     withdrawTitle: "Withdraw from “{{name}}”", amount: "Amount", confirm: "Confirm", empty: "No savings pots yet.", tooMuch: "That is more than the pot holds.", toIncome: "Count as this month’s income", fromSavings: "From savings", newPot: "New pot", editPot: "Pot", target: "Goal, ₪", targetDate: "By", archivePot: "Archive this pot",
   },
   stats: {
@@ -205,7 +205,7 @@ export const he: Strings = {
   loading: "טוען…",
   nav: { home: "ראשי", activity: "פעולות", stats: "סטטיסטיקה", pots: "חסכונות", plan: "תכנון", settings: "הגדרות", budget: "תקציב" },
   h2: {
-    canToday: "אפשר להוציא היום", everyday: "הוצאות שוטפות", leftMonth: "נשאר החודש", days: "עוד {{count}} ימים", overMonth: "חריגה החודש",
+    canToday: "אפשר להוציא היום", everyday: "הוצאות שוטפות", leftMonth: "נשאר החודש", days: "עוד {{count}} ימים", overMonth: "חריגה החודש", unplanned: "מחוץ לתכנון", carryPlus: "נשארו {{amount}} מ{{month}}", carryMinus: "{{month}} נסגר בחריגה של {{amount}}",
     onTrack: "בקצב התכנון", ahead: "מוציאים מהר מהתכנון", slow: "מוציאים לאט מהתכנון", today: "היום",
     income: "הכנסות", spent: "הוצאות", saved: "נחסך", attention: "דורש תשומת לב", budgets: "תקציבים", all: "הכול",
     recent: "פעולות אחרונות", capital: "חסכונות {{pots}} · חובות {{debts}}", over: "חריגה {{amount}}",
@@ -251,7 +251,7 @@ export const he: Strings = {
     clear: "ניקוי",
   },
   plan: {
-    title: "תכנון החודש", allocated: "הוקצה", of: "מתוך {{amount}}", free: "פנוי {{amount}}", overPlan: "התכנון גבוה מההכנסה ב-{{amount}}",
+    title: "תכנון החודש", allocated: "הוקצה", of: "מתוך {{amount}}", free: "פנוי {{amount}}", overPlan: "התכנון גבוה מההכנסה ב-{{amount}}", loans: "תשלומי הלוואות",
     noPlan: "אין עדיין תכנון לחודש הזה.", copyFrom: "העתקת תכנון: {{month}}", empty: "תכנון ריק",
     lastMonth: "בחודש שעבר {{amount}}", avg3: "ממוצע {{amount}}",
     addEnvelope: "+ תת-קטגוריה", addGroup: "+ קטגוריה", name: "שם", add: "הוספה", cancel: "ביטול",
@@ -260,7 +260,7 @@ export const he: Strings = {
   pots: {
     title: "חסכונות וחובות", total: "חסכונות", debts: "חובות", bills: "חשבונות קבועים", deposit: "הפקדה", withdraw: "משיכה",
     noTarget: "ללא יעד", perMonth: "עד {{date}}: +{{amount}} לחודש", reached: "היעד הושג",
-    payments: "{{paid}} מתוך {{total}} תשלומים", pay: "רישום תשלום", monthly: "{{amount}} לחודש", day: "ב-{{day}} לחודש",
+    payments: "{{paid}} מתוך {{total}} תשלומים", pay: "רישום תשלום", paidThisMonth: "שולם החודש", payExtra: "תשלום נוסף", monthly: "{{amount}} לחודש", day: "ב-{{day}} לחודש",
     withdrawTitle: "משיכה מ„{{name}}”", amount: "סכום", confirm: "אישור", empty: "אין עדיין קופות חיסכון.", tooMuch: "הסכום גבוה מהיתרה בקופה.", toIncome: "לרשום כהכנסה של החודש", fromSavings: "מהחיסכון", newPot: "קופה חדשה", editPot: "קופה", target: "יעד, ₪", targetDate: "עד", archivePot: "העברת הקופה לארכיון",
   },
   stats: {

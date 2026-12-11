@@ -9,13 +9,14 @@ function periodSummary(txs, liveEnvelopes, plan) {
     const amount = Number(t.amount) || 0;
     const env = t.envelopeId;
     if (t.type === "income") s.income += amount;
-    else if (t.type === "expense" && liveEnvelopes.has(env)) {
+    // Every transaction counts (archived subcategories too); live set only limits the plan.
+    else if (t.type === "expense") {
       s.spent += amount;
       s.byEnvelope[env] = s.byEnvelope[env] || { spent: 0, saved: 0 };
       s.byEnvelope[env].spent += amount;
       const who = t.memberId || "shared";
       s.byMember[who] = (s.byMember[who] || 0) + amount;
-    } else if (t.type === "deposit" && liveEnvelopes.has(env)) {
+    } else if (t.type === "deposit") {
       s.saved += amount;
       s.byEnvelope[env] = s.byEnvelope[env] || { spent: 0, saved: 0 };
       s.byEnvelope[env].saved += amount;
