@@ -7,6 +7,7 @@ import { recentEnvelopes } from "../v2/view";
 import { monthIdOf } from "../lib/month";
 import { ils, parseAmount } from "../lib/money";
 import { MEMBER_COLORS } from "../lib/names";
+import { CategoryIcon } from "../lib/categoryStyle";
 import { intlLocale } from "../i18n";
 import { SHARED, type TxType } from "../v2/schema";
 
@@ -60,11 +61,11 @@ export function QuickAdd() {
   }, [editing.data, prefilled]);
 
   const agorot = parseAmount(amount);
-  const options: { id: string; name: string; color: string }[] = useMemo(() => {
-    if (kind === "income") return cat.sources.filter((s) => !s.archived).map((s) => ({ id: s.id, name: s.name, color: "#3d7a5f" }));
-    const color = new Map(cat.groups.map((g) => [g.id, g.color]));
+  const options: { id: string; name: string; color?: string; icon?: string }[] = useMemo(() => {
+    if (kind === "income") return cat.sources.filter((s) => !s.archived).map((s) => ({ id: s.id, name: s.name, color: "#5f9c7f", icon: "cash" }));
+    const grp = new Map(cat.groups.map((g) => [g.id, g]));
     return recentEnvelopes(monthTx.data, cat.envelopes, kind, cat.groups)
-      .map((e: Envelope) => ({ id: e.id, name: e.name, color: color.get(e.groupId) ?? "#bdbdbd" }));
+      .map((e: Envelope) => ({ id: e.id, name: e.name, color: grp.get(e.groupId)?.color, icon: grp.get(e.groupId)?.icon }));
   }, [kind, cat, monthTx.data]);
 
   // Pick the most used one so a typical entry is: amount → save.
@@ -172,7 +173,7 @@ export function QuickAdd() {
             {visible.map((o) => (
               <button key={o.id} type="button" aria-pressed={target === o.id} onClick={() => { setTarget(o.id); setError(null); }}
                 className={`flex items-center gap-1.5 rounded-[12px] px-2.5 py-[7px] text-[13px] ${target === o.id ? "border-[1.5px] border-primary bg-white font-semibold" : "border border-ink/10 bg-white/70"}`}>
-                <span className="size-[18px] rounded-full" style={{ background: o.color }} />{o.name}
+                <CategoryIcon icon={o.icon} color={o.color} size={22} />{o.name}
               </button>
             ))}
             {options.length > 7 && (

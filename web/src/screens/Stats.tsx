@@ -8,6 +8,7 @@ import { monthIdOf, shiftMonth } from "../lib/month";
 import { ils } from "../lib/money";
 import { MEMBER_COLORS } from "../lib/names";
 import { intlLocale } from "../i18n";
+import { tintFor } from "../lib/categoryStyle";
 
 type Range = 1 | 6 | 12;
 
@@ -108,7 +109,7 @@ export function Stats() {
                   <g transform="rotate(-90 58 58)" fill="none" strokeWidth="16">
                     {groupSlices.map(({ g, v }) => {
                       const len = (v / spentTotal) * C;
-                      const el = <circle key={g.id} cx="58" cy="58" r={R} stroke={g.color} strokeDasharray={`${Math.max(0, len - 1.5)} ${C}`} strokeDashoffset={-offset} />;
+                      const el = <circle key={g.id} cx="58" cy="58" r={R} stroke={tintFor(g.color).solid} strokeDasharray={`${Math.max(0, len - 1.5)} ${C}`} strokeDashoffset={-offset} />;
                       offset += len;
                       return el;
                     })}
@@ -119,7 +120,7 @@ export function Stats() {
               <ul className="num flex min-w-0 flex-1 flex-col gap-1.5 text-[13px]">
                 {groupSlices.slice(0, 7).map(({ g, v }) => (
                   <li key={g.id} className="flex items-center gap-1.5">
-                    <span className="size-2 shrink-0 rounded-full" style={{ background: g.color }} />
+                    <span className="size-2 shrink-0 rounded-full" style={{ background: tintFor(g.color).solid }} />
                     <span className="min-w-0 flex-1 truncate">{g.name}</span>
                     <b className="font-semibold">{Math.round((v / spentTotal) * 100)}%</b>
                   </li>

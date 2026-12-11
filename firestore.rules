@@ -181,7 +181,8 @@ service cloud.firestore {
         allow create: if isMember(householdId) && validTx(request.resource.data)
           && request.resource.data.createdBy == request.auth.uid;
         allow update: if isMember(householdId) && validTx(request.resource.data)
-          && request.resource.data.createdBy == resource.data.createdBy;
+          // Migrated transactions may have no createdBy: compare safely.
+          && request.resource.data.get('createdBy', null) == resource.data.get('createdBy', null);
         allow delete: if isMember(householdId);
       }
 

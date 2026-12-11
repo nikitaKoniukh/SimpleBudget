@@ -83,6 +83,15 @@ export const ru = {
     code: "Код приглашения", joinBtn: "Присоединиться", notFound: "Семья с таким кодом не найдена.",
     create: "Или создать новую семью", familyName: "Название, например «Семья Конюх»", createBtn: "Создать", error: "Не получилось. Проверьте интернет и попробуйте ещё раз.",
   },
+  catx: {
+    title: "Категория", category: "Категория", subcategory: "Подкатегория", icon: "Иконка", inCategory: "В категории",
+    merge: "Объединить с другой подкатегорией", mergePick: "Выберите, куда объединить…", mergeBtn: "Объединить",
+    mergeConfirm: "Да, перенести всё и удалить эту", mergeHint: "Все операции и суммы плана перейдут в выбранную подкатегорию, а эта исчезнет. Удобно для дублей.",
+    delete: "Удалить подкатегорию", deleteGroup: "Удалить категорию", deleteConfirm: "Да, удалить",
+    deleteHint: "Если по ней были операции, она скроется, а история останется. Иначе удалится совсем.",
+    deleteGroupHint: "Категория скроется вместе с подкатегориями. История операций останется.", failed: "Не получилось. Проверьте интернет.",
+    edit: "Изменить",
+  },
   settings: { language: "Язык", family: "Семья", you: "это вы", invite: "Код приглашения", copy: "Скопировать" },
 };
 
@@ -173,6 +182,15 @@ export const en: Strings = {
     code: "Invite code", joinBtn: "Join", notFound: "No family with this code.",
     create: "Or create a new family", familyName: "Name, e.g. “The Smiths”", createBtn: "Create", error: "That didn't work. Check the connection and try again.",
   },
+  catx: {
+    title: "Category", category: "Category", subcategory: "Subcategory", icon: "Icon", inCategory: "In category",
+    merge: "Merge into another subcategory", mergePick: "Choose where to merge…", mergeBtn: "Merge",
+    mergeConfirm: "Yes, move everything and remove this one", mergeHint: "All transactions and plan amounts move to the chosen subcategory and this one disappears. Handy for duplicates.",
+    delete: "Delete subcategory", deleteGroup: "Delete category", deleteConfirm: "Yes, delete",
+    deleteHint: "If it has transactions it is hidden and history stays; otherwise it is removed.",
+    deleteGroupHint: "The category and its subcategories are hidden. Transaction history stays.", failed: "That didn't work. Check the connection.",
+    edit: "Edit",
+  },
   settings: { language: "Language", family: "Family", you: "you", invite: "Invite code", copy: "Copy" },
 };
 
@@ -260,6 +278,15 @@ export const he: Strings = {
     title: "ברוכים הבאים", join: "הצטרפות למשפחה", joinHint: "את קוד ההזמנה אפשר למצוא בהגדרות אצל מי שכבר במשפחה.",
     code: "קוד הזמנה", joinBtn: "הצטרפות", notFound: "לא נמצאה משפחה עם הקוד הזה.",
     create: "או יצירת משפחה חדשה", familyName: "שם, למשל „משפחת כהן”", createBtn: "יצירה", error: "זה לא הצליח. בדקו את החיבור ונסו שוב.",
+  },
+  catx: {
+    title: "קטגוריה", category: "קטגוריה", subcategory: "תת-קטגוריה", icon: "סמל", inCategory: "בקטגוריה",
+    merge: "מיזוג עם תת-קטגוריה אחרת", mergePick: "בחרו לאן למזג…", mergeBtn: "מיזוג",
+    mergeConfirm: "כן, להעביר הכול ולמחוק את זו", mergeHint: "כל הפעולות וסכומי התכנון יעברו לתת-הקטגוריה שנבחרה, וזו תימחק. שימושי לכפילויות.",
+    delete: "מחיקת תת-קטגוריה", deleteGroup: "מחיקת קטגוריה", deleteConfirm: "כן, למחוק",
+    deleteHint: "אם היו בה פעולות היא תוסתר וההיסטוריה תישמר; אחרת תימחק לגמרי.",
+    deleteGroupHint: "הקטגוריה ותתי-הקטגוריות יוסתרו. היסטוריית הפעולות נשמרת.", failed: "זה לא הצליח. בדקו את החיבור.",
+    edit: "עריכה",
   },
   settings: { language: "שפה", family: "משפחה", you: "זה את/ה", invite: "קוד הזמנה", copy: "העתקה" },
 };

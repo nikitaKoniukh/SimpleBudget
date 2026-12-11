@@ -7,6 +7,7 @@ import { savingsPots, upcoming } from "../v2/view";
 import { ils, parseAmount } from "../lib/money";
 import { intlLocale } from "../i18n";
 import { SHARED } from "../v2/schema";
+import { tintFor } from "../lib/categoryStyle";
 
 function Ring({ value, color }: { value: number; color: string }) {
   const c = 2 * Math.PI * 23;
@@ -115,7 +116,7 @@ export function Pots() {
       {pots.length === 0 ? <p className="panel p-4 text-muted">{t("pots.empty")}</p> : (
         <section className="grid grid-cols-2 gap-2 lg:grid-cols-3">
           {pots.map(({ env, balance, progress }) => {
-            const color = groupColor.get(env.groupId) ?? "#ffb74d";
+            const color = tintFor(groupColor.get(env.groupId) ?? "#d9a14a").solid;
             const need = env.target && env.targetDate && balance < env.target
               ? Math.ceil((env.target - balance) / monthsUntil(env.targetDate) / 100) * 100 : null;
             return (

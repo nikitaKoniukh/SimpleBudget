@@ -12,9 +12,11 @@ import { intlLocale } from "../i18n";
 import { useMonthParam } from "../lib/useMonthParam";
 import { MonthHeader } from "../components/MonthHeader";
 import type { GroupKind } from "../v2/schema";
+import { CategoryIcon, TINTS } from "../lib/categoryStyle";
+import { CategorySheet, type SheetTarget } from "../components/CategorySheet";
 
 const KIND_ORDER: GroupKind[] = ["monthly", "spend", "savings"];
-const PALETTE = ["#81c784", "#4db6ac", "#ffb74d", "#ce93d8", "#90caf9", "#e57373", "#a5d6a7", "#ffcc80", "#b0bec5"];
+const PALETTE = TINTS.map((t) => t.solid);
 const toInput = (agorot: number | undefined) => (agorot ? String(agorot / 100).replace(".", ",") : "");
 
 function AmountInput({ value, onCommit, label }: { value?: number; onCommit: (agorot: number) => void; label: string }) {
@@ -61,6 +63,14 @@ function InlineAdd({ label, onAdd, children }: { label: string; onAdd: (name: st
   );
 }
 
+function PenIcon() {
+  return (
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0 text-muted">
+      <path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4" />
+    </svg>
+  );
+}
+
 export function Plan() {
   const { t, i18n } = useTranslation();
   const loc = intlLocale(i18n.language);
@@ -72,6 +82,7 @@ export function Plan() {
   const periods = usePeriods(hid);
   const txs = useMonthTx(hid, monthId);
   const [newKind, setNewKind] = useState<GroupKind>("spend");
+  const [sheet, setSheet] = useState<SheetTarget | null>(null);
 
   const previous = periods.data.filter((p) => p.id < monthId);
   const copySource = previous.find((p) => Object.keys(p.plan).length > 0);
@@ -142,23 +153,27 @@ export function Plan() {
               return (
                 <section key={g.id} className="panel px-3.5 pb-1 pt-1">
                   <div className="flex items-center gap-2.5 pb-1.5 pt-2.5">
-                    <span className="size-7 shrink-0 rounded-full" style={{ background: g.color }} />
-                    <h2 className="min-w-0 flex-1 truncate text-[15px] font-bold">{g.name}</h2>
+                    <button type="button" onClick={() => setSheet({ kind: "group", group: g })} aria-label={`${t("catx.edit")}: ${g.name}`}
+                      className="flex min-w-0 flex-1 items-center gap-2.5 text-start">
+                      <CategoryIcon icon={g.icon} color={g.color} size={30} />
+                      <h2 className="min-w-0 truncate text-[15px] font-bold">{g.name}</h2>
+                      <PenIcon />
+                    </button>
                     <span className="num text-sm font-bold">{ils(sum, loc, { symbol: false })}</span>
                   </div>
                   {envs.map((e) => {
                     const h = hints.get(e.id);
                     return (
                       <div key={e.id} className="flex items-center gap-2.5 py-1.5 ps-[38px]">
-                        <div className="min-w-0 flex-1">
-                          <div className="truncate text-sm">{plan[e.id]?.name || e.name}</div>
+                        <button type="button" onClick={() => setSheet({ kind: "envelope", env: e })} className="min-w-0 flex-1 text-start">
+                          <div className="flex items-center gap-1 text-sm"><span className="truncate">{plan[e.id]?.name || e.name}</span><PenIcon /></div>
                           {(h?.last !== undefined || h?.avg) ? (
                             <div className="num text-[11px] leading-snug text-muted">
                               {[h.last !== undefined ? t("plan.lastMonth", { amount: ils(h.last, loc) }) : null,
                                 h.avg ? t("plan.avg3", { amount: ils(h.avg, loc) }) : null].filter(Boolean).join(" · ")}
                             </div>
                           ) : null}
-                        </div>
+                        </button>
                         <AmountInput value={plan[e.id]?.amount} label={e.name}
                           onCommit={(a) => void setPlanAmount(hid, monthId, e.id, a)} />
                       </div>
@@ -172,6 +187,7 @@ export function Plan() {
             })}
           </div>
 
+          {sheet && <CategorySheet hid={hid} target={sheet} groups={cat.groups} envelopes={cat.envelopes} onClose={() => setSheet(null)} />}
           <section className="panel px-4 py-1">
             <InlineAdd label={t("plan.addGroup")}
               onAdd={(name) => void addGroup(hid, name, newKind, PALETTE[groups.length % PALETTE.length]!, groups.length)}>

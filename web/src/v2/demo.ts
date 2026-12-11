@@ -2,15 +2,15 @@
 import type { Bill, Debt, Envelope, Group, IncomeSource, Period, Tx } from "./client";
 import { monthIdOf } from "../lib/month";
 
-const g = (id: string, name: string, color: string, kind: Group["kind"], order: number): Group =>
-  ({ id, name, color, icon: "category", kind, order, archived: false });
+const g = (id: string, name: string, color: string, kind: Group["kind"], order: number, icon = "category"): Group =>
+  ({ id, name, color, icon, kind, order, archived: false });
 const e = (id: string, groupId: string, name: string, order: number, extra: Partial<Envelope> = {}): Envelope =>
   ({ id, groupId, name, order, archived: false, includeInTotal: true, ...extra });
 
 export const demoGroups: Group[] = [
-  g("home", "Дом и счета", "#a5d6a7", "monthly", 0), g("food", "Еда", "#81c784", "spend", 1),
-  g("cafe", "Кафе и рестораны", "#ffb74d", "spend", 2), g("car", "Машина и бензин", "#4db6ac", "spend", 3),
-  g("kids", "Дети · кружки", "#ce93d8", "spend", 4), g("save", "Копилки", "#ffcc80", "savings", 5),
+  g("home", "Дом и счета", "#a5d6a7", "monthly", 0, "home"), g("food", "Еда", "#81c784", "spend", 1, "groceries"),
+  g("cafe", "Кафе и рестораны", "#ffb74d", "spend", 2, "coffee"), g("car", "Машина и бензин", "#90caf9", "spend", 3, "directions_car"),
+  g("kids", "Дети · кружки", "#ce93d8", "spend", 4, "child_care"), g("save", "Копилки", "#ffcc80", "savings", 5, "savings"),
 ];
 export const demoEnvelopes: Envelope[] = [
   e("rent", "home", "Аренда", 0), e("elec", "home", "Электричество", 1), e("groc", "food", "Продукты", 0),

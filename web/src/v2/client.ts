@@ -312,3 +312,57 @@ export function removeDebt(hid: string, id: string) {
   if (DEMO) { const k = demo.demoDebts.findIndex((d) => d.id === id); if (k >= 0) demo.demoDebts.splice(k, 1); return Promise.resolve(); }
   return deleteDoc(doc(db, `households/${hid}/debts/${id}`));
 }
+
+/**
+ * Merge a duplicate subcategory into another: its transactions and plan lines move
+ * to `toId`, then the duplicate is deleted. Returns how many transactions moved.
+ */
+export async function mergeEnvelope(hid: string, fromId: string, toId: string): Promise<number> {
+  if (DEMO) {
+    let n = 0;
+    for (const t of demo.demoTx) if (t.envelopeId === fromId) { t.envelopeId = toId; n++; }
+    const p = demo.demoPeriod.plan;
+    if (p[fromId]) { p[toId] = { amount: (p[toId]?.amount ?? 0) + p[fromId]!.amount }; delete p[fromId]; }
+    const k = demo.demoEnvelopes.findIndex((e) => e.id === fromId); if (k >= 0) demo.demoEnvelopes.splice(k, 1);
+    return n;
+  }
+  const { getDocs, writeBatch } = await import("firebase/firestore");
+  const txs = await getDocs(query(collection(db, `households/${hid}/transactions`), where("envelopeId", "==", fromId)));
+  const periods = await getDocs(collection(db, `households/${hid}/periods`));
+  const ops: ((b: ReturnType<typeof writeBatch>) => void)[] = [];
+  for (const d of txs.docs) ops.push((b) => b.update(d.ref, { envelopeId: toId, updatedAt: serverTimestamp() }));
+  for (const d of periods.docs) {
+    const plan = (d.get("plan") ?? {}) as Record<string, PlanLine>;
+    const from = plan[fromId];
+    if (!from) continue;
+    const merged = (plan[toId]?.amount ?? 0) + (from.amount ?? 0);
+    ops.push((b) => b.update(d.ref, { [`plan.${toId}.amount`]: merged, [`plan.${fromId}`]: deleteField() }));
+  }
+  for (let i = 0; i < ops.length; i += 400) {
+    const b = writeBatch(db);
+    ops.slice(i, i + 400).forEach((op) => op(b));
+    await b.commit();
+  }
+  await deleteDoc(doc(db, `households/${hid}/envelopes/${fromId}`));
+  return txs.size;
+}
+
+/** Delete a subcategory: removed outright when it has no history, otherwise archived (hidden). */
+export async function deleteEnvelope(hid: string, id: string): Promise<"deleted" | "archived"> {
+  if (DEMO) {
+    const used = demo.demoTx.some((t) => t.envelopeId === id);
+    if (used) { const e = demo.demoEnvelopes.find((x) => x.id === id); if (e) e.archived = true; return "archived"; }
+    const k = demo.demoEnvelopes.findIndex((e) => e.id === id); if (k >= 0) demo.demoEnvelopes.splice(k, 1);
+    return "deleted";
+  }
+  const { getDocs } = await import("firebase/firestore");
+  const used = await getDocs(query(collection(db, `households/${hid}/transactions`), where("envelopeId", "==", id), limit(1)));
+  if (!used.empty) { await updateDoc(doc(db, `households/${hid}/envelopes/${id}`), { archived: true }); return "archived"; }
+  await deleteDoc(doc(db, `households/${hid}/envelopes/${id}`));
+  return "deleted";
+}
+
+export function updateGroupLook(hid: string, id: string, patch: { name?: string; icon?: string; color?: string; archived?: boolean }) {
+  if (DEMO) { const g = demo.demoGroups.find((x) => x.id === id); if (g) Object.assign(g, patch); return Promise.resolve(); }
+  return updateDoc(doc(db, `households/${hid}/groups/${id}`), patch);
+}

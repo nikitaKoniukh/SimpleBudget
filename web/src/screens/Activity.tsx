@@ -11,6 +11,7 @@ import { useMonthParam } from "../lib/useMonthParam";
 import { MonthHeader } from "../components/MonthHeader";
 import { Icon } from "../components/Icon";
 import { SHARED } from "../v2/schema";
+import { CategoryIcon } from "../lib/categoryStyle";
 
 type TypeFilter = "all" | "expense" | "income";
 const OUT = new Set(["expense", "deposit", "loanPayment"]);
@@ -42,7 +43,7 @@ export function Activity() {
     ...cat.debts.map((d) => [d.id, d.name] as [string, string]),
   ]), [cat]);
   const envGroup = useMemo(() => new Map(cat.envelopes.map((e) => [e.id, e.groupId])), [cat.envelopes]);
-  const groupColor = useMemo(() => new Map(cat.groups.map((g) => [g.id, g.color])), [cat.groups]);
+  const groupOf = useMemo(() => new Map(cat.groups.map((g) => [g.id, g])), [cat.groups]);
 
   const list = useMemo(() => source.data
     .filter((x) => !who || x.memberId === who)
@@ -143,7 +144,9 @@ export function Activity() {
               <span className="num">{ils(d.net, loc, { sign: true })}</span>
             </div>
             {d.items.map((x, i) => {
-              const color = x.type === "income" ? "#3d7a5f" : groupColor.get(envGroup.get(x.envelopeId ?? "") ?? "") ?? "#d7d2c8";
+              const grp = groupOf.get(envGroup.get(x.envelopeId ?? "") ?? "");
+              const icon = x.type === "income" ? "cash" : x.type === "loanPayment" ? "account_balance" : grp?.icon;
+              const color = x.type === "income" ? "#5f9c7f" : x.type === "loanPayment" ? "#a69c8c" : grp?.color;
               const ref = names.get(x.envelopeId ?? x.sourceId ?? x.debtId ?? "") ?? "";
               const title = x.note?.replace(/#[\p{L}\p{N}_-]+/gu, "").trim() || ref || t(`act.t_${x.type}`);
               const mi = household?.memberIds.indexOf(x.memberId) ?? -1;
@@ -152,7 +155,7 @@ export function Activity() {
                 <div key={x.id} className={i < d.items.length - 1 ? "border-b border-ink/5" : ""}>
                   <button type="button" onClick={() => { setOpen(isOpen ? null : x.id); setArmed(null); }} aria-expanded={isOpen}
                     className="flex w-full items-center gap-3 py-2.5 text-start">
-                    <span className="size-2.5 shrink-0 rounded-full" style={{ background: color }} />
+                    <CategoryIcon icon={icon} color={color} size={36} />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-medium">{title}</span>
                       <span className="block truncate text-xs text-muted">
@@ -168,7 +171,7 @@ export function Activity() {
                     </span>
                   </button>
                   {isOpen && (
-                    <div className="flex items-center justify-between gap-3 pb-3 ps-[22px]">
+                    <div className="flex items-center justify-between gap-3 pb-3 ps-12">
                       <span className="text-xs text-muted">
                         {x.date.toLocaleString(loc, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
                       </span>

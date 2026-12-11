@@ -10,6 +10,7 @@ import { useMonthParam } from "../lib/useMonthParam";
 import { Icon } from "../components/Icon";
 import { MonthHeader } from "../components/MonthHeader";
 import { SHARED } from "../v2/schema";
+import { CategoryIcon } from "../lib/categoryStyle";
 
 const OUT = new Set(["expense", "deposit", "loanPayment"]);
 
@@ -55,17 +56,19 @@ export function Home() {
 
   const names = new Map<string, string>([...cat.envelopes, ...cat.sources, ...cat.debts].map((x) => [x.id, x.name] as [string, string]));
   const envGroup = new Map(cat.envelopes.map((e) => [e.id, e.groupId]));
-  const groupColor = new Map(cat.groups.map((g) => [g.id, g.color]));
+  const groupOf = new Map(cat.groups.map((g) => [g.id, g]));
   const keep = search;
   const whoName = (uid: string) => uid === SHARED ? t("add2.shared") : memberName(uid, uid === firebaseUser?.uid ? firebaseUser.displayName ?? "" : "");
 
   const row = (x: Tx) => {
     const ref = names.get(x.envelopeId ?? x.sourceId ?? x.debtId ?? "") ?? t(`act.t_${x.type}`);
     const title = x.note?.replace(/#[\p{L}\p{N}_-]+/gu, "").trim() || ref;
-    const color = x.type === "income" ? "#3d7a5f" : groupColor.get(envGroup.get(x.envelopeId ?? "") ?? "") ?? "#d7d2c8";
+    const g = groupOf.get(envGroup.get(x.envelopeId ?? "") ?? "");
+    const icon = x.type === "income" ? "cash" : x.type === "loanPayment" ? "account_balance" : g?.icon;
+    const color = x.type === "income" ? "#5f9c7f" : x.type === "loanPayment" ? "#a69c8c" : g?.color;
     return (
       <Link key={x.id} to={{ pathname: "/add", search: `?edit=${x.id}` }} className="flex items-center gap-3 py-2.5 text-ink no-underline">
-        <span className="size-2.5 shrink-0 rounded-full" style={{ background: color }} />
+        <CategoryIcon icon={icon} color={color} size={36} />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm">{title}</span>
           <span className="block truncate text-xs text-muted">{ref !== title ? `${ref} · ` : ""}{whoName(x.memberId)}</span>
@@ -151,15 +154,18 @@ export function Home() {
                   const pct = Math.min(1, r.spent / r.planned);
                   const leftAmt = r.planned - r.spent;
                   return (
-                    <Link key={r.group.id} to={{ pathname: "/activity", search: `?g=${r.group.id}` }} className="block py-2.5 text-ink no-underline">
+                    <Link key={r.group.id} to={{ pathname: "/activity", search: `?g=${r.group.id}` }} className="flex items-center gap-3 py-2.5 text-ink no-underline">
+                      <CategoryIcon icon={r.group.icon} color={r.group.color} size={36} />
+                      <div className="min-w-0 flex-1">
                       <div className="flex items-baseline justify-between gap-2 text-sm">
-                        <span className="flex min-w-0 items-center gap-2"><span className="size-2.5 shrink-0 rounded-full" style={{ background: r.group.color }} /><span className="truncate">{r.group.name}</span></span>
+                        <span className="truncate">{r.group.name}</span>
                         <span className={`num shrink-0 text-[13px] ${leftAmt < 0 ? "font-semibold text-over-text" : "text-muted"}`}>
                           {leftAmt < 0 ? t("h2.over", { amount: ils(-leftAmt, loc) }) : `${ils(leftAmt, loc)}`}
                         </span>
                       </div>
                       <div className="mt-1.5 h-1.5 rounded-full bg-mint">
                         <div className={`h-full rounded-full ${r.state === "over" ? "bg-over" : r.state === "warn" ? "bg-warn" : "bg-primary"}`} style={{ width: `${pct * 100}%` }} />
+                      </div>
                       </div>
                     </Link>
                   );

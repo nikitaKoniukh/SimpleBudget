@@ -9,8 +9,9 @@ import {
 import { ils, parseAmount } from "../lib/money";
 import { intlLocale } from "../i18n";
 import { Icon } from "../components/Icon";
+import { CategorySheet, type SheetTarget } from "../components/CategorySheet";
+import { CategoryIcon } from "../lib/categoryStyle";
 
-const PALETTE = ["#a5d6a7", "#81c784", "#4db6ac", "#80cbc4", "#90caf9", "#9fa8da", "#ce93d8", "#f48fb1", "#e57373", "#ffb74d", "#ffcc80", "#fff176", "#bcaaa4", "#b0bec5"];
 const inputCls = "h-11 w-full rounded-[12px] border border-ink/15 bg-white px-3 text-sm outline-none focus:border-[1.5px] focus:border-primary";
 const btn = (primary = false) => `h-11 rounded-[12px] px-4 text-sm font-semibold ${primary ? "bg-primary text-on-primary" : "bg-mint text-ink"}`;
 const toText = (a?: number) => (a ? String(a / 100).replace(".", ",") : "");
@@ -43,37 +44,11 @@ function Shell({ title, children }: { title: string; children: ReactNode }) {
 function Categories({ hid }: { hid: string }) {
   const { t } = useTranslation();
   const cat = useCatalog(hid);
-  const [edit, setEdit] = useState<{ kind: "g" | "e"; id: string; name: string; color?: string } | null>(null);
+  const [sheet, setSheet] = useState<SheetTarget | null>(null);
   const [showArchived, setShowArchived] = useState(false);
-
-  const saveEdit = () => {
-    if (!edit || !edit.name.trim()) return;
-    if (edit.kind === "g") void updateGroup(hid, edit.id, { name: edit.name.trim(), color: edit.color });
-    else void updateEnvelope(hid, edit.id, { name: edit.name.trim() });
-    setEdit(null);
-  };
-  const editor = (
-    <div className="flex flex-col gap-2 py-2">
-      <input autoFocus value={edit?.name ?? ""} onChange={(e) => setEdit((x) => x && { ...x, name: e.target.value })}
-        onKeyDown={(e) => { if (e.key === "Enter") saveEdit(); if (e.key === "Escape") setEdit(null); }}
-        aria-label={t("mng.name")} className={inputCls} />
-      {edit?.kind === "g" && (
-        <div role="radiogroup" aria-label={t("mng.color")} className="flex flex-wrap gap-1.5">
-          {PALETTE.map((c) => (
-            <button key={c} type="button" role="radio" aria-checked={edit.color === c} aria-label={c} onClick={() => setEdit({ ...edit, color: c })}
-              className={`size-8 rounded-full ${edit.color === c ? "ring-2 ring-primary ring-offset-2" : ""}`} style={{ background: c }} />
-          ))}
-        </div>
-      )}
-      <div className="flex gap-2">
-        <button type="button" onClick={saveEdit} className={btn(true)}>{t("mng.save")}</button>
-        <button type="button" onClick={() => setEdit(null)} className={btn()}>{t("mng.cancel")}</button>
-      </div>
-    </div>
-  );
-
   const groups = cat.groups.filter((g) => showArchived || !g.archived);
   const envsOf = (g: Group): Envelope[] => cat.envelopes.filter((e) => e.groupId === g.id && (showArchived || !e.archived));
+  const row = "flex w-full items-center gap-2.5 py-2.5 text-start";
 
   return (
     <Shell title={t("mng.categories")}>
@@ -83,38 +58,32 @@ function Categories({ hid }: { hid: string }) {
       </label>
       {groups.map((g) => (
         <section key={g.id} className={`panel px-3.5 py-1 ${g.archived ? "opacity-60" : ""}`}>
-          {edit?.kind === "g" && edit.id === g.id ? editor : (
-            <div className="flex items-center gap-2.5 py-2.5">
-              <span className="size-7 shrink-0 rounded-full" style={{ background: g.color }} />
+          <div className="flex items-center gap-2">
+            <button type="button" onClick={() => setSheet({ kind: "group", group: g })} className={row}>
+              <CategoryIcon icon={g.icon} color={g.color} size={32} />
               <h2 className="min-w-0 flex-1 truncate text-[15px] font-bold">{g.name}</h2>
-              <button type="button" onClick={() => setEdit({ kind: "g", id: g.id, name: g.name, color: g.color })} className="h-9 px-2 text-[13px] font-semibold text-primary">{t("mng.edit")}</button>
-              <button type="button" onClick={() => void updateGroup(hid, g.id, { archived: !g.archived })} className="h-9 px-2 text-[13px] font-semibold text-muted">
-                {g.archived ? t("mng.restore") : t("mng.archive")}
-              </button>
-            </div>
-          )}
+              <span className="text-[13px] font-semibold text-primary">{t("catx.edit")}</span>
+            </button>
+            {g.archived && <button type="button" onClick={() => void updateGroup(hid, g.id, { archived: false })} className="h-9 shrink-0 px-2 text-[13px] font-semibold text-muted">{t("mng.restore")}</button>}
+          </div>
           {envsOf(g).map((e) => (
-            <div key={e.id} className={`border-t border-ink/5 ps-[38px] ${e.archived ? "opacity-60" : ""}`}>
-              {edit?.kind === "e" && edit.id === e.id ? editor : (
-                <div className="flex items-center gap-2 py-1.5">
-                  <span className="min-w-0 flex-1 truncate text-sm">{e.name}</span>
-                  {g.kind === "savings" && (
-                    <label className="flex items-center gap-1.5 text-xs text-muted">
-                      <input type="checkbox" checked={e.includeInTotal} onChange={(ev) => void updateEnvelope(hid, e.id, { includeInTotal: ev.target.checked })}
-                        className="size-4 accent-[#3d7a5f]" aria-label={t("mng.inTotal")} />
-                      Σ
-                    </label>
-                  )}
-                  <button type="button" onClick={() => setEdit({ kind: "e", id: e.id, name: e.name })} className="h-9 px-2 text-[13px] font-semibold text-primary">{t("mng.edit")}</button>
-                  <button type="button" onClick={() => void updateEnvelope(hid, e.id, { archived: !e.archived })} className="h-9 px-2 text-[13px] font-semibold text-muted">
-                    {e.archived ? t("mng.restore") : t("mng.archive")}
-                  </button>
-                </div>
+            <div key={e.id} className={`flex items-center gap-2 border-t border-ink/5 ps-[42px] ${e.archived ? "opacity-60" : ""}`}>
+              <button type="button" onClick={() => setSheet({ kind: "envelope", env: e })} className={row}>
+                <span className="min-w-0 flex-1 truncate text-sm">{e.name}</span>
+                <span className="text-[13px] font-semibold text-primary">{t("catx.edit")}</span>
+              </button>
+              {g.kind === "savings" && (
+                <label className="flex shrink-0 items-center gap-1.5 text-xs text-muted">
+                  <input type="checkbox" checked={e.includeInTotal} onChange={(ev) => void updateEnvelope(hid, e.id, { includeInTotal: ev.target.checked })}
+                    className="size-4 accent-[#3d7a5f]" aria-label={t("mng.inTotal")} />Σ
+                </label>
               )}
+              {e.archived && <button type="button" onClick={() => void updateEnvelope(hid, e.id, { archived: false })} className="h-9 shrink-0 px-2 text-[13px] font-semibold text-muted">{t("mng.restore")}</button>}
             </div>
           ))}
         </section>
       ))}
+      {sheet && <CategorySheet hid={hid} target={sheet} groups={cat.groups} envelopes={cat.envelopes} onClose={() => setSheet(null)} />}
     </Shell>
   );
 }
