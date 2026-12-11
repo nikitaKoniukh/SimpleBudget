@@ -22,6 +22,14 @@ function Ring({ value, color }: { value: number; color: string }) {
   );
 }
 
+function EditIcon() {
+  return (
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0 text-muted">
+      <path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4" />
+    </svg>
+  );
+}
+
 function monthsUntil(d: Date, now = new Date()) {
   return Math.max(1, (d.getFullYear() - now.getFullYear()) * 12 + d.getMonth() - now.getMonth());
 }
@@ -135,16 +143,24 @@ export function Pots() {
         </section>
       )}
 
-      {debts.length > 0 && (
+      {(
         <>
-          <h2 className="mx-0.5 mt-1 text-[15px] font-bold">{t("pots.debts")}</h2>
+          <div className="mx-0.5 mt-1 flex items-center justify-between">
+            <h2 className="text-[15px] font-bold">{t("pots.debts")}</h2>
+            <Link to={{ pathname: "/settings/debts", search: "?new=1" }} state={{ from: "/pots" }} className="text-[13px] font-semibold text-primary no-underline">+ {t("mng.newDebt")}</Link>
+          </div>
           <section className="panel px-3.5 py-1">
+            {debts.length === 0 && <p className="py-3 text-sm text-muted">—</p>}
             {debts.map((d, i) => {
               const paidShare = d.kind === "installment" && d.totalInstallments ? d.paidInstallments / d.totalInstallments
                 : d.original > 0 ? 1 - d.remaining / d.original : 0;
               return (
                 <div key={d.id} className={`py-3 ${i < debts.length - 1 ? "border-b border-ink/5" : ""}`}>
-                  <div className="flex items-baseline justify-between gap-2"><span className="text-sm font-semibold">{d.name}</span><span className="num text-sm font-bold">{ils(d.remaining, loc)}</span></div>
+                  <Link to={{ pathname: "/settings/debts", search: `?id=${d.id}` }} state={{ from: "/pots" }}
+                    className="flex items-baseline justify-between gap-2 text-ink no-underline">
+                    <span className="flex items-center gap-1 text-sm font-semibold">{d.name}<EditIcon /></span>
+                    <span className="num text-sm font-bold">{ils(d.remaining, loc)}</span>
+                  </Link>
                   <div className="mt-2.5 h-1.5 overflow-hidden rounded-[3px] bg-[#f1e3e0]"><div className="h-full rounded-[3px] bg-[#e57373]" style={{ width: `${Math.min(1, paidShare) * 100}%` }} /></div>
                   <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
                     <span className="num">
@@ -171,18 +187,23 @@ export function Pots() {
         </>
       )}
 
-      {cat.bills.length > 0 && (
+      {(
         <>
-          <h2 className="mx-0.5 mt-1 text-[15px] font-bold">{t("pots.bills")}</h2>
+          <div className="mx-0.5 mt-1 flex items-center justify-between">
+            <h2 className="text-[15px] font-bold">{t("pots.bills")}</h2>
+            <Link to={{ pathname: "/settings/bills", search: "?new=1" }} state={{ from: "/pots" }} className="text-[13px] font-semibold text-primary no-underline">+ {t("mng.newBill")}</Link>
+          </div>
           <section className="panel px-3.5 py-1">
+            {cat.bills.length === 0 && <p className="py-3 text-sm text-muted">—</p>}
             {upcoming(cat.bills, new Date(), cat.bills.length).map(({ bill, inDays }, i, all) => (
-              <div key={bill.id} className={`flex items-center justify-between gap-3 py-2.5 text-sm ${i < all.length - 1 ? "border-b border-ink/5" : ""}`}>
-                <span className="min-w-0 truncate">{bill.name}</span>
+              <Link key={bill.id} to={{ pathname: "/settings/bills", search: `?id=${bill.id}` }} state={{ from: "/pots" }}
+                className={`flex items-center justify-between gap-3 py-2.5 text-sm text-ink no-underline ${i < all.length - 1 ? "border-b border-ink/5" : ""}`}>
+                <span className="flex min-w-0 items-center gap-1"><span className="truncate">{bill.name}</span><EditIcon /></span>
                 <span className="flex shrink-0 items-center gap-3">
                   <span className={`text-xs ${inDays <= 3 ? "font-semibold text-warn-text" : "text-muted"}`}>{inDays === 0 ? t("home.dueToday") : t("home.dueIn", { count: inDays })}</span>
                   <span className="num font-semibold">{ils(bill.amount, loc)}</span>
                 </span>
-              </div>
+              </Link>
             ))}
           </section>
         </>

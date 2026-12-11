@@ -1,5 +1,5 @@
-import { useState, type ReactNode } from "react";
-import { Link, useLocation, useParams } from "react-router-dom";
+import { useEffect, useState, type ReactNode } from "react";
+import { Link, useLocation, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useSession } from "../data/session";
 import {
@@ -30,7 +30,7 @@ function Shell({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="flex max-w-2xl flex-col gap-3">
       <header className="flex items-center gap-1.5">
-        <Link to={{ pathname: "/settings", search }} aria-label={t("mng.back")}
+        <Link to={{ pathname: (window.history.state?.usr as { from?: string } | null)?.from ?? "/settings", search }} aria-label={t("mng.back")}
           className="grid size-11 place-items-center rounded-full bg-white/60 text-ink"><Icon name="back" size={20} stroke={2} className="rtl:rotate-180" /></Link>
         <h1 className="font-display text-2xl font-semibold tracking-tight">{title}</h1>
       </header>
@@ -127,6 +127,14 @@ function Bills({ hid }: { hid: string }) {
   const [form, setForm] = useState<{ id: string | null; name: string; amount: string; day: string; envelopeId: string; active: boolean } | null>(null);
   const [armed, setArmed] = useState(false);
   const all: Bill[] = cat.bills; // active only from the catalog hook
+  const [params, setParams] = useSearchParams();
+  // Opened from Savings & debts with ?id=… or ?new=1: open that form once the list is loaded.
+  useEffect(() => {
+    const id = params.get("id"), isNew = params.get("new");
+    if (!id && !isNew) return;
+    const b = all.find((x) => x.id === id);
+    if (isNew || b) { open(b); params.delete("id"); params.delete("new"); setParams(params, { replace: true, state: window.history.state?.usr }); }
+  }, [all, params]); // eslint-disable-line react-hooks/exhaustive-deps
   const open = (b?: Bill) => { setArmed(false); setForm(b
     ? { id: b.id, name: b.name, amount: toText(b.amount), day: String(b.dayOfMonth), envelopeId: b.envelopeId ?? "", active: b.active }
     : { id: null, name: "", amount: "", day: "1", envelopeId: "", active: true }); };
@@ -238,6 +246,13 @@ function Debts({ hid }: { hid: string }) {
   const loc = intlLocale(i18n.language);
   const cat = useCatalog(hid);
   const [editing, setEditing] = useState<Debt | "new" | null>(null);
+  const [params, setParams] = useSearchParams();
+  useEffect(() => {
+    const id = params.get("id"), isNew = params.get("new");
+    if (!id && !isNew) return;
+    const d = cat.debts.find((x) => x.id === id);
+    if (isNew || d) { setEditing(d ?? "new"); params.delete("id"); params.delete("new"); setParams(params, { replace: true, state: window.history.state?.usr }); }
+  }, [cat.debts, params]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <Shell title={t("mng.debts")}>
       <section className="panel px-3.5 py-1">
