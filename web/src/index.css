@@ -1,0 +1,36 @@
+@import "tailwindcss";
+
+/* SyncMonth "Sage" tokens (from the SyncMonth design system, Light AA for state text). */
+@theme {
+  --color-primary: #3d7a5f;
+  --color-primary-dark: #2c5a46;
+  --color-on-primary: #ffffff;
+  --color-surface: #f7f4ef;
+  --color-mint: #e8f0eb;
+  --color-ink: #1c2a24;
+  --color-muted: #5a6b63;
+  --color-over: #e07a5f;
+  --color-over-text: #b4513a;
+  --color-warn: #c97b3a;
+  --color-warn-text: #94591e;
+  --color-anna: #c98a6b;
+
+  --font-sans: Figtree, Onest, Rubik, system-ui, sans-serif;
+  --font-display: Literata, Rubik, Georgia, serif;
+
+  --radius-card: 20px;
+  --radius-panel: 16px;
+}
+
+html, body, #root { height: 100%; }
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  color: var(--color-ink);
+  background: linear-gradient(180deg, #f7f4ef 0%, #e8f0eb 45%, #f7f4ef 100%) fixed;
+  -webkit-tap-highlight-color: transparent;
+}
+.num { font-variant-numeric: tabular-nums; }
+.panel { background: rgb(255 255 255 / 0.72); border-radius: var(--radius-card); }
+button, a { -webkit-tap-highlight-color: transparent; }
+:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
