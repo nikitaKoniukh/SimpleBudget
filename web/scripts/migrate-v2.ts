@@ -68,7 +68,8 @@ async function main() {
   }
   console.log("\nReconciliation (v1 → v2, ₪):");
   for (const l of result.recon) {
-    console.log(`  ${l.ok ? "ok  " : "DIFF"} ${l.scope.padEnd(22)} ${l.field.padEnd(17)} ${shekels(l.v1).padStart(12)} → ${shekels(l.v2).padStart(12)}`);
+    const f = l.field === "paidInstallments" ? (x: number) => String(x) : shekels;
+    console.log(`  ${l.ok ? "ok  " : "DIFF"} ${l.scope.padEnd(22)} ${l.field.padEnd(17)} ${f(l.v1).padStart(12)} → ${f(l.v2).padStart(12)}`);
   }
   const bad = result.recon.filter((l) => !l.ok);
   console.log(bad.length ? `\n${bad.length} line(s) differ.` : "\nAll lines match.");
@@ -93,7 +94,19 @@ async function main() {
     }
   }
   if (inBatch) { await batch.commit(); written += inBatch; }
-  console.log(`\r  written ${written}/${result.docs.length}. Done.`);
+  console.log(`\r  written ${written}/${result.docs.length}.`);
+
+  // A re-run (e.g. on cutover day) must also drop migrated docs whose v1 source was
+  // deleted since. Documents created in the web app have no migratedFrom: kept.
+  const keep = new Set(result.docs.map((d) => d.path));
+  const stale = (await db.collection(`households/${hid}/transactions`).where("migratedFrom", ">", "").get())
+    .docs.filter((d) => !keep.has(d.ref.path));
+  for (let i = 0; i < stale.length; i += 400) {
+    const b = db.batch();
+    for (const d of stale.slice(i, i + 400)) b.delete(d.ref);
+    await b.commit();
+  }
+  console.log(`  removed ${stale.length} stale migrated transaction(s). Done.`);
 }
 
 main().catch((e) => { console.error(e); process.exitCode = 1; });

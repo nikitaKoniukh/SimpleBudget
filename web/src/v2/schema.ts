@@ -124,3 +124,31 @@ export function debtState(d: Pick<DebtDoc, "kind" | "openingRemaining" | "openin
   const paidInstallments = d.kind === "installment" ? d.openingPaidInstallments + reducing.length : 0;
   return { remaining, paidInstallments };
 }
+
+export interface PeriodSummary {
+  income: number; spent: number; saved: number; debtPaid: number; planned: number; remaining: number;
+  byEnvelope: Record<string, { spent: number; saved: number }>;
+  byMember: Record<string, number>;
+}
+
+/** Full month summary. Must match functions/v2.js periodSummary(). */
+export function periodSummary(
+  txs: Pick<TxDoc, "type" | "amount" | "envelopeId" | "memberId">[],
+  liveEnvelopes: Set<string>,
+  plan: Record<string, { amount: number }> = {},
+): PeriodSummary {
+  const t = periodTotals(txs, liveEnvelopes);
+  const byEnvelope: PeriodSummary["byEnvelope"] = {};
+  const byMember: PeriodSummary["byMember"] = {};
+  for (const x of txs) {
+    if (!x.envelopeId || !liveEnvelopes.has(x.envelopeId)) continue;
+    if (x.type === "expense") {
+      (byEnvelope[x.envelopeId] ??= { spent: 0, saved: 0 }).spent += x.amount;
+      byMember[x.memberId || SHARED] = (byMember[x.memberId || SHARED] ?? 0) + x.amount;
+    } else if (x.type === "deposit") {
+      (byEnvelope[x.envelopeId] ??= { spent: 0, saved: 0 }).saved += x.amount;
+    }
+  }
+  const planned = Object.entries(plan).reduce((a, [id, l]) => a + (liveEnvelopes.has(id) ? l.amount : 0), 0);
+  return { ...t, planned, byEnvelope, byMember };
+}

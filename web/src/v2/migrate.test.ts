@@ -83,6 +83,12 @@ describe("migrate v1 → v2", () => {
     expect(byPath(r, "debts/car")).toMatchObject({ openingRemaining: 4480000, openingPaidInstallments: 21 });
   });
 
+  it("writes aggregates", () => {
+    expect(byPath(r, "periods/2026-11")).toMatchObject({ summary: { income: 1280000, spent: 31240, saved: 150000, debtPaid: 125000, planned: 400000, byMember: { u2: 31240 } } });
+    expect(byPath(r, "envelopes/trip")).toMatchObject({ balance: 1810000 });
+    expect(byPath(r, "debts/car")).toMatchObject({ remaining: 4230000, paidInstallments: 23 });
+  });
+
   it("is deterministic (idempotent ids)", () => {
     const again = migrate(dump, new Date("2026-12-11T18:00:00Z"));
     expect(again.docs.map((d) => d.path)).toEqual(r.docs.map((d) => d.path));

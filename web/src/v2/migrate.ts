@@ -5,7 +5,7 @@
 import { argbToHex } from "../lib/money";
 import { monthIdOf } from "../lib/month";
 import {
-  debtState, periodTotals, potBalance, SHARED, tagsFromNote, toAgorot,
+  debtState, periodSummary, periodTotals, potBalance, SHARED, tagsFromNote, toAgorot,
   type BillDoc, type DebtDoc, type EnvelopeDoc, type GroupDoc, type IncomeSourceDoc, type PeriodDoc, type TxDoc,
 } from "./schema";
 
@@ -123,7 +123,7 @@ export function migrate(v1: V1Dump, now = new Date()): MigrationResult {
     return t;
   };
 
-  const allTx: (Pick<TxDoc, "type" | "amount" | "envelopeId" | "debtId" | "reducesBalance" | "monthId">)[] = [];
+  const allTx: (Pick<TxDoc, "type" | "amount" | "envelopeId" | "debtId" | "reducesBalance" | "monthId" | "memberId">)[] = [];
   const recon: ReconLine[] = [];
   const line = (scope: string, field: string, v1v: number, v2v: number) =>
     recon.push({ scope, field, v1: v1v, v2: v2v, ok: Math.abs(v1v - v2v) <= 1 });
@@ -275,6 +275,24 @@ export function migrate(v1: V1Dump, now = new Date()): MigrationResult {
     const st = debtState(debt, payments);
     line(`debt ${l.id}`, "remaining", remaining, st.remaining);
     if (kind === "installment") line(`debt ${l.id}`, "paidInstallments", n(d.paidInstallments), st.paidInstallments);
+  }
+
+  // Aggregates, so v2 is complete without waiting for Cloud Functions (same formulas).
+  const doc = (p: string) => docs.find((d) => d.path === `${h}/${p}`)?.data as Record<string, unknown> | undefined;
+  for (const m of months) {
+    const period = doc(`periods/${m.id}`);
+    if (period) period.summary = periodSummary(allTx.filter((t) => t.monthId === m.id), liveEnvelopes, period.plan as PeriodDoc["plan"]);
+  }
+  for (const id of envelopeIds) {
+    const env = doc(`envelopes/${id}`);
+    const potTx = allTx.filter((t) => t.envelopeId === id && t.type !== "expense");
+    if (env && potTx.length) env.balance = potBalance(potTx);
+  }
+  for (const l of v1.loans) {
+    const debt = doc(`debts/${l.id}`) as unknown as DebtDoc | undefined;
+    if (!debt) continue;
+    const st = debtState(debt, allTx.filter((t) => t.type === "loanPayment" && t.debtId === l.id));
+    Object.assign(debt, st);
   }
 
   docs.push({ path: h, data: { schemaVersion: 2, v2MigratedAt: now } });
