@@ -55,7 +55,7 @@ export const ru = {
     title: "Копилки и долги", total: "Копилки", debts: "Долги", bills: "Регулярные счета", deposit: "Внести", withdraw: "Снять",
     noTarget: "без цели", perMonth: "к {{date}}: +{{amount}}/мес", reached: "цель достигнута",
     payments: "{{paid}} из {{total}} платежей", pay: "Внести платёж", monthly: "{{amount}} / мес", day: "{{day}}-го числа",
-    withdrawTitle: "Снять из «{{name}}»", amount: "Сумма", confirm: "Подтвердить", empty: "Копилок пока нет.", tooMuch: "Сумма больше остатка в копилке.", toIncome: "Зачислить в доход этого месяца", fromSavings: "Из накоплений",
+    withdrawTitle: "Снять из «{{name}}»", amount: "Сумма", confirm: "Подтвердить", empty: "Копилок пока нет.", tooMuch: "Сумма больше остатка в копилке.", toIncome: "Зачислить в доход этого месяца", fromSavings: "Из накоплений", newPot: "Новая копилка", editPot: "Копилка", target: "Цель, ₪", targetDate: "Срок", archivePot: "Убрать копилку в архив",
   },
   stats: {
     title: "Статистика", incomeVsSpend: "Доходы и расходы", income: "Доход", spend: "Расход", saved: "Отложено за период {{amount}}",
@@ -138,7 +138,7 @@ export const en: Strings = {
     title: "Savings & debts", total: "Savings", debts: "Debts", bills: "Recurring bills", deposit: "Add", withdraw: "Withdraw",
     noTarget: "no goal", perMonth: "by {{date}}: +{{amount}}/mo", reached: "goal reached",
     payments: "{{paid}} of {{total}} payments", pay: "Log payment", monthly: "{{amount}} / mo", day: "on day {{day}}",
-    withdrawTitle: "Withdraw from “{{name}}”", amount: "Amount", confirm: "Confirm", empty: "No savings pots yet.", tooMuch: "That is more than the pot holds.", toIncome: "Count as this month’s income", fromSavings: "From savings",
+    withdrawTitle: "Withdraw from “{{name}}”", amount: "Amount", confirm: "Confirm", empty: "No savings pots yet.", tooMuch: "That is more than the pot holds.", toIncome: "Count as this month’s income", fromSavings: "From savings", newPot: "New pot", editPot: "Pot", target: "Goal, ₪", targetDate: "By", archivePot: "Archive this pot",
   },
   stats: {
     title: "Statistics", incomeVsSpend: "Income and expenses", income: "Income", spend: "Expenses", saved: "Saved in period {{amount}}",
@@ -219,7 +219,7 @@ export const he: Strings = {
     title: "חסכונות וחובות", total: "חסכונות", debts: "חובות", bills: "חשבונות קבועים", deposit: "הפקדה", withdraw: "משיכה",
     noTarget: "ללא יעד", perMonth: "עד {{date}}: +{{amount}} לחודש", reached: "היעד הושג",
     payments: "{{paid}} מתוך {{total}} תשלומים", pay: "רישום תשלום", monthly: "{{amount}} לחודש", day: "ב-{{day}} לחודש",
-    withdrawTitle: "משיכה מ„{{name}}”", amount: "סכום", confirm: "אישור", empty: "אין עדיין קופות חיסכון.", tooMuch: "הסכום גבוה מהיתרה בקופה.", toIncome: "לרשום כהכנסה של החודש", fromSavings: "מהחיסכון",
+    withdrawTitle: "משיכה מ„{{name}}”", amount: "סכום", confirm: "אישור", empty: "אין עדיין קופות חיסכון.", tooMuch: "הסכום גבוה מהיתרה בקופה.", toIncome: "לרשום כהכנסה של החודש", fromSavings: "מהחיסכון", newPot: "קופה חדשה", editPot: "קופה", target: "יעד, ₪", targetDate: "עד", archivePot: "העברת הקופה לארכיון",
   },
   stats: {
     title: "סטטיסטיקה", incomeVsSpend: "הכנסות והוצאות", income: "הכנסה", spend: "הוצאה", saved: "נחסך בתקופה {{amount}}",

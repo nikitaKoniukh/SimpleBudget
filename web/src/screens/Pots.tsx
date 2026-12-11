@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useSession } from "../data/session";
-import { addTx, saveSource, useCatalog, type Debt } from "../v2/client";
+import { addEnvelope, addTx, saveSource, setEnvelopeTarget, updateEnvelope, useCatalog, type Debt, type Envelope } from "../v2/client";
 import { savingsPots, upcoming } from "../v2/view";
 import { ils, parseAmount } from "../lib/money";
 import { intlLocale } from "../i18n";
@@ -38,6 +38,28 @@ export function Pots() {
   const [armedDebt, setArmedDebt] = useState<string | null>(null);
   const [wError, setWError] = useState(false);
   const [toIncome, setToIncome] = useState(true);
+  const [editPot, setEditPot] = useState<{ env: Envelope | null; name: string; target: string; date: string; inTotal: boolean } | null>(null);
+  const savingsGroup = cat.groups.find((g) => g.kind === "savings" && !g.archived);
+  const openEdit = (env: Envelope | null) => setEditPot(env
+    ? { env, name: env.name, target: env.target ? String(env.target / 100) : "", inTotal: env.includeInTotal,
+        date: env.targetDate ? `${env.targetDate.getFullYear()}-${String(env.targetDate.getMonth() + 1).padStart(2, "0")}` : "" }
+    : { env: null, name: "", target: "", date: "", inTotal: true });
+  const savePot = async () => {
+    if (!editPot || !hid || !editPot.name.trim()) return;
+    const target = parseAmount(editPot.target);
+    const [y, mo] = editPot.date.split("-").map(Number);
+    const date = y && mo ? new Date(y, mo, 0) : null; // end of the chosen month
+    let id = editPot.env?.id;
+    if (!id) {
+      if (!savingsGroup) return;
+      const ref = await addEnvelope(hid, savingsGroup.id, editPot.name, pots.length);
+      id = ref && "id" in ref ? ref.id : undefined;
+    } else {
+      void updateEnvelope(hid, id, { name: editPot.name.trim(), includeInTotal: editPot.inTotal });
+    }
+    if (id) void setEnvelopeTarget(hid, id, target, date);
+    setEditPot(null);
+  };
 
   const pots = savingsPots(cat.groups, cat.envelopes);
   const debts = cat.debts.filter((d) => d.status !== "archived");
@@ -78,7 +100,10 @@ export function Pots() {
         <div className="panel rounded-[14px] p-3"><div className="text-[11px] font-semibold text-muted">{t("pots.debts")}</div><div className="num mt-0.5 text-lg font-bold">{ils(-debtTotal, loc)}</div></div>
       </section>
 
-      <h2 className="mx-0.5 mt-1 text-[15px] font-bold">{t("pots.total")}</h2>
+      <div className="mx-0.5 mt-1 flex items-center justify-between">
+        <h2 className="text-[15px] font-bold">{t("pots.total")}</h2>
+        {savingsGroup && <button type="button" onClick={() => openEdit(null)} className="h-9 text-[13px] font-semibold text-primary">+ {t("pots.newPot")}</button>}
+      </div>
       {pots.length === 0 ? <p className="panel p-4 text-muted">{t("pots.empty")}</p> : (
         <section className="grid grid-cols-2 gap-2 lg:grid-cols-3">
           {pots.map(({ env, balance, progress }) => {
@@ -88,7 +113,10 @@ export function Pots() {
             return (
               <div key={env.id} className="panel flex flex-col gap-2 p-3.5">
                 {progress !== undefined ? <Ring value={progress} color={color} /> : <span className="size-3 rounded-full" style={{ background: color }} />}
-                <div className="truncate text-sm font-semibold">{env.name}</div>
+                <button type="button" onClick={() => openEdit(env)} className="flex items-center gap-1 text-start text-sm font-semibold">
+                  <span className="truncate">{env.name}</span>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0 text-muted"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4" /></svg>
+                </button>
                 <div className="num text-[13px] text-muted">{ils(balance, loc)}{env.target ? ` / ${ils(env.target, loc)}` : ""}</div>
                 <div className="text-xs font-semibold text-primary-dark">
                   {progress !== undefined && progress >= 1 ? t("pots.reached")
@@ -158,6 +186,39 @@ export function Pots() {
             ))}
           </section>
         </>
+      )}
+
+      {editPot && (
+        <div className="fixed inset-0 z-50 grid place-items-end bg-ink/40 lg:place-items-center" role="dialog" aria-modal="true" aria-label={editPot.env ? editPot.env.name : t("pots.newPot")}>
+          <div className="flex w-full max-w-[420px] flex-col gap-3 rounded-t-[24px] bg-surface p-5 pb-[calc(20px+env(safe-area-inset-bottom))] lg:rounded-[24px]">
+            <h2 className="text-base font-bold">{editPot.env ? t("pots.editPot") : t("pots.newPot")}</h2>
+            <label className="flex flex-col gap-1"><span className="text-xs font-semibold text-muted">{t("mng.name")}</span>
+              <input autoFocus value={editPot.name} onChange={(e) => setEditPot({ ...editPot, name: e.target.value })}
+                className="h-11 rounded-[12px] border border-ink/15 bg-white px-3 text-sm outline-none focus:border-primary" /></label>
+            <div className="grid grid-cols-2 gap-2">
+              <label className="flex flex-col gap-1"><span className="text-xs font-semibold text-muted">{t("pots.target")}</span>
+                <input inputMode="decimal" value={editPot.target} onChange={(e) => setEditPot({ ...editPot, target: e.target.value.replace(/[^\d.,]/g, "") })}
+                  placeholder="0" className="num h-11 rounded-[12px] border border-ink/15 bg-white px-3 text-sm outline-none focus:border-primary" /></label>
+              <label className="flex flex-col gap-1"><span className="text-xs font-semibold text-muted">{t("pots.targetDate")}</span>
+                <input type="month" value={editPot.date} onChange={(e) => setEditPot({ ...editPot, date: e.target.value })}
+                  className="h-11 rounded-[12px] border border-ink/15 bg-white px-3 text-sm outline-none focus:border-primary" /></label>
+            </div>
+            {editPot.env && (
+              <label className="flex items-center gap-2 text-sm">
+                <input type="checkbox" checked={editPot.inTotal} onChange={(e) => setEditPot({ ...editPot, inTotal: e.target.checked })} className="size-4 accent-[#3d7a5f]" />
+                {t("mng.inTotal")}
+              </label>
+            )}
+            <div className="flex flex-wrap gap-2">
+              <button type="button" onClick={() => void savePot()} className="h-12 flex-1 rounded-[14px] bg-primary font-semibold text-on-primary">{t("mng.save")}</button>
+              <button type="button" onClick={() => setEditPot(null)} className="h-12 flex-1 rounded-[14px] bg-mint font-semibold">{t("plan.cancel")}</button>
+            </div>
+            {editPot.env && (
+              <button type="button" onClick={() => { void updateEnvelope(hid!, editPot.env!.id, { archived: true }); setEditPot(null); }}
+                className="h-10 text-sm font-semibold text-over-text">{t("pots.archivePot")}</button>
+            )}
+          </div>
+        </div>
       )}
 
       {withdraw && (

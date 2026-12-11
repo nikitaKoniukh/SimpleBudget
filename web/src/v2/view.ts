@@ -34,10 +34,13 @@ export function groupRows(groups: Group[], envs: Envelope[], txs: Tx[], period: 
     .filter((r) => r.planned > 0 || r.spent > 0);
 }
 
+/** The Flutter app's automatic "Leftover" pot; the web app has no rollover, so an empty one is hidden. */
+export const isLeftoverPot = (e: Envelope) => ["остаток", "leftover"].includes(e.name.trim().toLowerCase());
+
 export function savingsPots(groups: Group[], envs: Envelope[]) {
   const savings = new Set(groups.filter((g) => g.kind === "savings").map((g) => g.id));
   return envs
-    .filter((e) => savings.has(e.groupId) && !e.archived)
+    .filter((e) => savings.has(e.groupId) && !e.archived && !(isLeftoverPot(e) && !e.balance))
     .map((e) => ({ env: e, balance: e.balance ?? 0, progress: e.target ? Math.min(1, (e.balance ?? 0) / e.target) : undefined }));
 }
 
@@ -60,7 +63,7 @@ export function recentEnvelopes(txs: Tx[], envs: Envelope[], type: "expense" | "
   const score = new Map<string, number>();
   for (const t of txs) if (t.type === type && t.envelopeId) score.set(t.envelopeId, (score.get(t.envelopeId) ?? 0) + 1);
   return envs
-    .filter((e) => !e.archived && kindOk.has(e.groupId))
+    .filter((e) => !e.archived && kindOk.has(e.groupId) && !(type === "deposit" && isLeftoverPot(e)))
     .sort((a, b) => (score.get(b.id) ?? 0) - (score.get(a.id) ?? 0) || a.order - b.order);
 }
 
