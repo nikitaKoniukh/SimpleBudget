@@ -3,8 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useSession } from "../data/session";
 import { useCatalog, useMonthTx, usePeriod, type Tx } from "../v2/client";
 import { groupRows, savingsPots, totals, upcoming } from "../v2/view";
-import { perDay } from "../lib/budget";
-import { daysInMonth, daysLeft, monthIdOf } from "../lib/month";
+import { daysLeft, monthIdOf } from "../lib/month";
 import { ils } from "../lib/money";
 import { intlLocale } from "../i18n";
 import { useMonthParam } from "../lib/useMonthParam";
@@ -38,18 +37,15 @@ export function Home() {
   const isCurrent = monthId === monthIdOf(today);
   const tot = totals(txs.data, cat.envelopes);
   const left = daysLeft(monthId, today);
-  const daily = isCurrent ? perDay(tot.remaining, left) : null;
   const over = tot.remaining < 0;
-  const elapsed = isCurrent ? (today.getDate() - 0.5) / daysInMonth(monthId) : monthId < monthIdOf(today) ? 1 : 0;
   const rows = groupRows(cat.groups, cat.envelopes, txs.data, period.data)
     // Fixed monthly bills are paid in one go: being near 100% early is normal, only "over" matters.
     .map((r) => (r.group.kind === "monthly" && r.state === "warn" ? { ...r, state: "ok" as const } : r));
-  // Pace = everyday spending (groups of kind "spend") against the share of the month gone by.
+  // Everyday spending: groups of kind "spend" (not rent/bills, not savings).
   const daily_ = rows.filter((r) => r.group.kind === "spend");
   const varPlan = daily_.reduce((a, r) => a + r.planned, 0);
   const varSpent = daily_.reduce((a, r) => a + r.spent, 0);
   const spentShare = varPlan > 0 ? Math.min(1, varSpent / varPlan) : 0;
-  const pace = !isCurrent || varPlan === 0 ? null : spentShare - elapsed > 0.08 ? "ahead" : spentShare - elapsed < -0.08 ? "slow" : "onTrack";
   const budgets = rows.filter((r) => r.planned > 0).sort((a, b) => b.spent / b.planned - a.spent / a.planned).slice(0, 5);
   const bills = isCurrent ? upcoming(cat.bills, today, 5).filter((b) => b.inDays <= 3) : [];
   const recent = [...txs.data].filter((x) => x.type !== "adjustment").sort((a, b) => b.date.getTime() - a.date.getTime()).slice(0, 5);
@@ -93,15 +89,13 @@ export function Home() {
             {/* Hero: one number to act on */}
             <section className="panel p-5">
               <div className="text-[13px] font-medium text-muted">
-                {over ? t("h2.overMonth") : daily !== null ? t("h2.canToday") : isCurrent ? t("h2.leftMonth") : t("h2.pastMonth")}
+                {over ? t("h2.overMonth") : isCurrent ? t("h2.leftMonth") : t("h2.pastMonth")}
               </div>
               <div className={`num mt-1 font-display text-[46px] font-bold leading-none tracking-[-1.5px] ${over ? "text-over-text" : "text-primary"}`}>
-                {ils(over ? -tot.remaining : daily !== null ? Math.floor(daily / 100) * 100 : tot.remaining, loc)}
+                {ils(Math.round(Math.abs(tot.remaining) / 100) * 100, loc)}
               </div>
-              {daily !== null && !over && (
-                <div className="num mt-2 text-sm text-muted">
-                  {t("h2.leftMonth")} <b className="font-semibold text-ink">{ils(tot.remaining, loc)}</b> · {t("h2.days", { count: left })}
-                </div>
+              {isCurrent && left > 0 && (
+                <div className="mt-2 text-sm text-muted">{t("h2.days", { count: left })}</div>
               )}
 
               {varPlan > 0 && (<>
@@ -110,18 +104,7 @@ export function Home() {
                 <span><b className="font-semibold text-ink">{ils(varSpent, loc, { symbol: false })}</b> / {ils(varPlan, loc)}</span>
               </div>
               <div className="relative mt-2 h-2.5 rounded-full bg-mint" aria-hidden="true">
-                <div className={`h-full rounded-full ${varSpent > varPlan || pace === "ahead" ? "bg-over" : "bg-primary"}`} style={{ width: `${spentShare * 100}%` }} />
-                {isCurrent && (
-                  <div className="absolute -top-1 flex -translate-x-1/2 flex-col items-center rtl:translate-x-1/2" style={{ insetInlineStart: `${elapsed * 100}%` }}>
-                    <div className="h-[18px] w-0.5 rounded bg-ink/60" />
-                    <span className="mt-0.5 text-[10px] font-semibold text-muted">{t("h2.today")}</span>
-                  </div>
-                )}
-              </div>
-              <div className={`flex items-center text-xs ${isCurrent ? "mt-6" : "mt-2"}`}>
-                {pace && (
-                  <span className={`rounded-full px-2.5 py-1 font-semibold ${pace === "ahead" ? "bg-over/15 text-over-text" : "bg-mint text-primary-dark"}`}>{t(`h2.${pace}`)}</span>
-                )}
+                <div className={`h-full rounded-full ${varSpent > varPlan ? "bg-over" : "bg-primary"}`} style={{ width: `${spentShare * 100}%` }} />
               </div>
               </>)}
 

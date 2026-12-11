@@ -3,7 +3,7 @@ import { Link, useLocation, useParams, useSearchParams } from "react-router-dom"
 import { useTranslation } from "react-i18next";
 import { useSession } from "../data/session";
 import {
-  removeBill, saveBill, saveDebt, saveSource, updateEnvelope, updateGroup, useCatalog, useDebtPayments,
+  removeBill, removeDebt, saveBill, saveDebt, saveSource, updateEnvelope, updateGroup, useCatalog, useDebtPayments,
   type Bill, type Debt, type DebtInput, type Envelope, type Group,
 } from "../v2/client";
 import { ils, parseAmount } from "../lib/money";
@@ -190,6 +190,7 @@ function Bills({ hid }: { hid: string }) {
 function DebtForm({ hid, debt, order, onDone }: { hid: string; debt: Debt | null; order: number; onDone: () => void }) {
   const { t } = useTranslation();
   const payments = useDebtPayments(hid, debt?.id ?? null);
+  const [armed, setArmed] = useState(false);
   const [f, setF] = useState({
     name: debt?.name ?? "", kind: debt?.kind ?? "installment" as Debt["kind"], original: toText(debt?.original),
     remaining: toText(debt?.remaining), monthly: toText(debt?.monthlyPayment), total: debt?.totalInstallments ? String(debt.totalInstallments) : "",
@@ -233,10 +234,14 @@ function DebtForm({ hid, debt, order, onDone }: { hid: string; debt: Debt | null
         </select>
       </Field>
       <Field label={t("mng.note")}><input value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} className={inputCls} /></Field>
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <button type="button" onClick={submit} className={btn(true)}>{t("mng.save")}</button>
         <button type="button" onClick={onDone} className={btn()}>{t("mng.cancel")}</button>
+        {debt && (armed
+          ? <button type="button" onClick={() => { void removeDebt(hid, debt.id); onDone(); }} className="h-11 rounded-[12px] bg-over px-4 text-sm font-semibold text-white">{t("mng.delete")} ✓</button>
+          : <button type="button" onClick={() => setArmed(true)} className="h-11 rounded-[12px] bg-over/15 px-4 text-sm font-semibold text-over-text">{t("mng.delete")}</button>)}
       </div>
+      {armed && <p className="text-xs text-muted">{t("mng.deleteDebtHint")}</p>}
     </section>
   );
 }

@@ -306,3 +306,9 @@ export function useDebtPayments(hid: string | null, debtId: string | null): Live
   if (DEMO) return { data: demo.demoTx.filter((t) => t.debtId === debtId), loading: false };
   return useLiveQuery(debtId ? hp(hid, "transactions") : null, debtId ? [where("debtId", "==", debtId)] : [], debtId ?? "", parseTx);
 }
+
+/** Deletes the debt; its logged payments stay in history (they still count in the months they were paid). */
+export function removeDebt(hid: string, id: string) {
+  if (DEMO) { const k = demo.demoDebts.findIndex((d) => d.id === id); if (k >= 0) demo.demoDebts.splice(k, 1); return Promise.resolve(); }
+  return deleteDoc(doc(db, `households/${hid}/debts/${id}`));
+}

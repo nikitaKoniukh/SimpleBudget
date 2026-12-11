@@ -76,7 +76,7 @@ export const ru = {
     category: "Категория", none: "Без категории", active: "Активен", newBill: "Новый счёт", newDebt: "Новый кредит", newSource: "Новый источник",
     kind: "Тип", installment: "Рассрочка (N платежей)", balance: "Остаток долга", original: "Сумма кредита", remainingNow: "Осталось выплатить сейчас",
     monthly: "Платёж в месяц", total: "Всего платежей", paidNow: "Уже оплачено платежей", note: "Заметка", status: "Статус",
-    st_active: "Активен", st_paidOff: "Выплачен", st_archived: "В архиве", back: "Назад", edit: "Изменить", inTotal: "Учитывать в итоге копилок",
+    st_active: "Активен", st_paidOff: "Выплачен", st_archived: "В архиве", back: "Назад", edit: "Изменить", inTotal: "Учитывать в итоге копилок", deleteDebtHint: "Кредит исчезнет из списка. Уже внесённые платежи останутся в операциях.",
   },
   onb: {
     title: "Добро пожаловать", join: "Присоединиться к семье", joinHint: "Код приглашения есть в настройках у того, кто уже в семье.",
@@ -166,7 +166,7 @@ export const en: Strings = {
     category: "Category", none: "No category", active: "Active", newBill: "New bill", newDebt: "New loan", newSource: "New source",
     kind: "Type", installment: "Installments (N payments)", balance: "Balance owed", original: "Loan amount", remainingNow: "Left to pay now",
     monthly: "Monthly payment", total: "Total payments", paidNow: "Payments made so far", note: "Note", status: "Status",
-    st_active: "Active", st_paidOff: "Paid off", st_archived: "Archived", back: "Back", edit: "Edit", inTotal: "Count in savings total",
+    st_active: "Active", st_paidOff: "Paid off", st_archived: "Archived", back: "Back", edit: "Edit", inTotal: "Count in savings total", deleteDebtHint: "The loan disappears from the list. Payments already logged stay in Activity.",
   },
   onb: {
     title: "Welcome", join: "Join a family", joinHint: "Anyone already in the family finds the invite code in Settings.",
@@ -254,7 +254,7 @@ export const he: Strings = {
     category: "קטגוריה", none: "ללא קטגוריה", active: "פעיל", newBill: "חשבון חדש", newDebt: "הלוואה חדשה", newSource: "מקור חדש",
     kind: "סוג", installment: "תשלומים (N תשלומים)", balance: "יתרת חוב", original: "סכום ההלוואה", remainingNow: "נותר לשלם כעת",
     monthly: "תשלום חודשי", total: "סך התשלומים", paidNow: "תשלומים ששולמו", note: "הערה", status: "סטטוס",
-    st_active: "פעיל", st_paidOff: "נפרע", st_archived: "בארכיון", back: "חזרה", edit: "עריכה", inTotal: "לכלול בסך החסכונות",
+    st_active: "פעיל", st_paidOff: "נפרע", st_archived: "בארכיון", back: "חזרה", edit: "עריכה", inTotal: "לכלול בסך החסכונות", deleteDebtHint: "ההלוואה תוסר מהרשימה. תשלומים שכבר נרשמו יישארו בפעולות.",
   },
   onb: {
     title: "ברוכים הבאים", join: "הצטרפות למשפחה", joinHint: "את קוד ההזמנה אפשר למצוא בהגדרות אצל מי שכבר במשפחה.",
