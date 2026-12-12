@@ -11,12 +11,7 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    function claimHouseholdIds() {
-      return request.auth.token.get('householdIds', []);
-    }
-
-    // Membership comes from the household document itself. Custom claims are only a
-    // cache derived from user-editable data, so they are not trusted here.
+    // Membership comes from the household document itself (no custom claims).
     function isMember(householdId) {
       return signedIn()
         && exists(/databases/$(database)/documents/households/$(householdId))
@@ -220,14 +215,6 @@ service cloud.firestore {
           allow write: if v1Writable() && isMember(householdId);
         }
       }
-    }
-
-    // Collection-group reads for loan payment history.
-    // Unscoped: any signed-in household member could read every household's loan
-    // payments. Kept only while the Flutter app is in use (its per-loan history needs
-    // it); closes together with the v1 freeze.
-    match /{path=**}/loanPayments/{docId} {
-      allow read: if v1Writable() && signedIn() && claimHouseholdIds().size() > 0;
     }
   }
 }

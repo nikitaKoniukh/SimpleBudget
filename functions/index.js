@@ -2,45 +2,14 @@ const { onDocumentWritten } = require("firebase-functions/v2/firestore");
 const { onCall, HttpsError } = require("firebase-functions/v2/https");
 const { setGlobalOptions } = require("firebase-functions/v2");
 const { initializeApp } = require("firebase-admin/app");
-const { getAuth } = require("firebase-admin/auth");
 const { getFirestore } = require("firebase-admin/firestore");
 
 // Everything runs next to the Firestore database (europe-west1).
 setGlobalOptions({ region: "europe-west1" });
 initializeApp();
 
-/**
- * Claims list only households whose memberIds really contain the user. The users/{uid}
- * doc is user-editable, so trusting its householdIds would let anyone claim any
- * household (security fix, Dec 2026).
- */
-async function setHouseholdClaims(uid, householdIds) {
-  const wanted = Array.isArray(householdIds) ? householdIds.filter((x) => typeof x === "string" && x) : [];
-  const db = getFirestore();
-  const snaps = wanted.length ? await db.getAll(...wanted.map((id) => db.doc(`households/${id}`))) : [];
-  const ids = snaps.filter((s) => s.exists && (s.get("memberIds") || []).includes(uid)).map((s) => s.id);
-  await getAuth().setCustomUserClaims(uid, { householdIds: ids });
-  return ids;
-}
-
-exports.syncMembershipClaims = onDocumentWritten(
-  "users/{uid}",
-  async (event) => {
-    const after = event.data?.after;
-    if (!after?.exists) return;
-    await setHouseholdClaims(event.params.uid, after.data()?.householdIds);
-  },
-);
-
-exports.refreshMembershipClaims = onCall(async (request) => {
-  if (!request.auth) {
-    throw new HttpsError("unauthenticated", "Sign in required.");
-  }
-  const uid = request.auth.uid;
-  const snap = await getFirestore().doc(`users/${uid}`).get();
-  const ids = await setHouseholdClaims(uid, snap.data()?.householdIds ?? []);
-  return { householdIds: ids };
-});
+// Membership is checked in the rules against households/{id}.memberIds, so there are no
+// custom claims to keep in sync (the old syncMembershipClaims/refreshMembershipClaims are gone).
 
 // ---------- v2 aggregates (web app) ----------
 // Recomputed from transactions on every write, never incremented, so retries and
