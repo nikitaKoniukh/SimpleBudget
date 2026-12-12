@@ -76,6 +76,7 @@ async function main() {
   const liveEnvs = envSnap!.docs.map((d) => ({ id: d.id, name: norm(d.get("name") ?? ""), groupId: d.get("groupId") as string }));
   const liveSources = srcSnap!.docs.map((d) => ({ id: d.id, name: norm(d.get("name") ?? "") }));
   const kindOfGroup = new Map(liveGroups.map((g) => [g.id, g.kind]));
+  const liveGroupName = new Map(groupsSnap!.docs.map((d) => [d.id, d.get("name") as string]));
   const now = new Date();
   const ops: [DocumentReference, object | null][] = [];
   const report: string[] = [];
@@ -101,7 +102,12 @@ async function main() {
     // Prefer a match inside the category it maps to (two "Страховка" can live in Авто and Страховка);
     // look elsewhere only when that category is new.
     const gid = groupId.get(e.group)!;
-    const free = (x: { id: string; name: string }) => names(e).includes(x.name) && !used.has(x.id);
+    // An alias "name@category" matches only inside that category of yours.
+    const fits = (x: { name: string; groupId: string }) => names(e).some((n) => {
+      const [nm, grp] = n.split("@");
+      return nm === x.name && (!grp || norm(liveGroupName.get(x.groupId) ?? "") === grp);
+    });
+    const free = (x: { id: string; name: string; groupId: string }) => fits(x) && !used.has(x.id);
     // Then anywhere (same savings/spending kind): «Аренда» may live outside «Дом» today.
     const hit = liveEnvs.find((x) => x.groupId === gid && free(x))
       ?? liveEnvs.find((x) => free(x) && (kindOfGroup.get(x.groupId) === "savings") === savings);
