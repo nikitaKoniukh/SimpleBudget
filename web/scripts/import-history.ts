@@ -12,8 +12,7 @@
  * - Months that already exist in v2 (made in the app or migrated from Flutter) are skipped.
  * - Old categories are matched to today's by name (with aliases); missing ones are created
  *   hidden (archived), so they count in history but don't clutter today's lists.
- * - Old savings deposits are imported for the statistics, plus one balancing adjustment per
- *   pot, so today's pot balances stay exactly as they are.
+ * - Savings ("Отложить") are not imported: only spending and income.
  * - Every document gets a fixed id: re-running overwrites, never duplicates.
  */
 import { existsSync, readFileSync } from "node:fs";
@@ -128,10 +127,8 @@ async function main() {
   // ---- months ----
   const ownMonths = new Set(periodSnap!.docs.filter((d) => !d.get("imported")).map((d) => d.id));
   const live = new Set(envSnap!.docs.filter((d) => d.get("archived") !== true).map((d) => d.id));
-  const potSum = new Map<string, number>();
   const byYear = new Map<string, { spent: number; saved: number; income: number; months: number }>();
   const skipped: string[] = [];
-  let lastMonth = "";
   let txCount = 0;
   for (const [m, month] of Object.entries(hist.months)) {
     if (ownMonths.has(m)) { skipped.push(m); continue; }
@@ -145,7 +142,6 @@ async function main() {
       if (l.plan > 0) plan[id] = { amount: (plan[id]?.amount ?? 0) + l.plan };
       if (l.actual <= 0) return;
       const type = envKind.get(l.env) === "savings" ? "deposit" : "expense";
-      if (type === "deposit") potSum.set(id, (potSum.get(id) ?? 0) + l.actual);
       const tx: TxDoc = { ...base, type, amount: l.actual, envelopeId: id, note: `${l.item} #${TAG}` };
       txs.push(tx);
       ops.push([h.collection("transactions").doc(`h_${m}_${i}`), tx]);
@@ -163,19 +159,7 @@ async function main() {
     const yr = byYear.get(m.slice(0, 4)) ?? { spent: 0, saved: 0, income: 0, months: 0 };
     yr.spent += summary.spent; yr.saved += summary.saved; yr.income += summary.income; yr.months++;
     byYear.set(m.slice(0, 4), yr);
-    if (m > lastMonth) lastMonth = m;
   }
-  // Old deposits already sit in today's pot balances (or were spent): balance them out.
-  if (lastMonth) {
-    const [y, mo] = lastMonth.split("-").map(Number) as [number, number];
-    for (const [id, sum] of potSum) {
-      ops.push([h.collection("transactions").doc(`h_offset_${id}`), {
-        type: "adjustment", amount: -sum, date: new Date(y, mo, 0, 23, 0), monthId: lastMonth, envelopeId: id, memberId: SHARED,
-        note: `Старые взносы из таблиц уже учтены в балансе #${TAG}`, tags: [TAG], createdAt: now, updatedAt: now, migratedFrom: `${FROM}offset`,
-      } satisfies TxDoc]);
-    }
-  }
-
   console.log(`Household ${HID}\n\nCategories:\n${report.join("\n")}`);
   console.log(`\nMonths to import: ${[...byYear.values()].reduce((a, y) => a + y.months, 0)}, transactions: ${txCount}`);
   if (skipped.length) console.log(`Skipped (already in the app): ${skipped.join(", ")}`);
