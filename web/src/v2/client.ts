@@ -18,7 +18,7 @@ const date = (v: unknown): Date => (v instanceof Timestamp ? v.toDate() : v inst
 
 export interface Group { id: string; name: string; color: string; icon: string; kind: GroupKind; order: number; archived: boolean }
 export interface Envelope { id: string; groupId: string; name: string; order: number; archived: boolean; target?: number; targetDate?: Date; includeInTotal: boolean; balance?: number }
-export interface Period { id: string; status: string; leftoverFromPrior: number; plan: Record<string, PlanLine>; summary?: PeriodSummary }
+export interface Period { id: string; status: string; leftoverFromPrior: number; plan: Record<string, PlanLine>; summary?: PeriodSummary; imported?: string; incomeTracked?: boolean }
 export interface Tx {
   id: string; type: TxType; amount: number; date: Date; monthId: string; envelopeId?: string; sourceId?: string;
   debtId?: string; reducesBalance?: boolean; memberId: string; note?: string; tags: string[]; createdBy?: string;
@@ -34,7 +34,8 @@ const parse = {
   envelope: (id: string, d: Raw): Envelope => ({ id, groupId: s(d.groupId), name: s(d.name), order: n(d.order), archived: d.archived === true,
     target: optN(d.target), targetDate: d.targetDate ? date(d.targetDate) : undefined, includeInTotal: d.includeInTotal !== false, balance: optN(d.balance) }),
   period: (id: string, d: Raw): Period => ({ id, status: s(d.status, "active"), leftoverFromPrior: n(d.leftoverFromPrior),
-    plan: (d.plan as Period["plan"]) ?? {}, summary: d.summary as PeriodSummary | undefined }),
+    plan: (d.plan as Period["plan"]) ?? {}, summary: d.summary as PeriodSummary | undefined,
+    imported: s(d.imported) || undefined, incomeTracked: d.incomeTracked === false ? false : undefined }),
   source: (id: string, d: Raw): IncomeSource => ({ id, name: s(d.name), order: n(d.order), archived: d.archived === true }),
   bill: (id: string, d: Raw): Bill => ({ id, name: s(d.name), amount: n(d.amount), dayOfMonth: n(d.dayOfMonth, 1), envelopeId: s(d.envelopeId) || undefined, active: d.active !== false }),
   debt: (id: string, d: Raw): Debt => ({ id, name: s(d.name), kind: s(d.kind) === "installment" ? "installment" : "balance", original: n(d.original),

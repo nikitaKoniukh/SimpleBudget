@@ -62,4 +62,15 @@ const hist = (k: number, income: number, spent: number, saved: number, debtPaid:
 export const demoHistory: Period[] = [
   hist(1, 3187800, 1981755, 941200, 103600), hist(2, 3124900, 1851400, 941200, 103600),
   hist(3, 3549000, 1966000, 1149200, 103600), hist(4, 2943000, 1509100, 941200, 638600), hist(5, 2980000, 2150000, 600000, 103600),
+  // Older years like the imported books: grows ~6%/yr, seasonal, no income before 2025.
+  ...Array.from({ length: 12 * 7 }, (_, i) => {
+    const k = i + 6, id = shiftMonth(m, -k), year = Number(id.slice(0, 4)), mon = Number(id.slice(5));
+    const f = Math.pow(1.06, year - 2019) * (1 + 0.12 * Math.sin(mon / 1.9) + (mon === 8 ? 0.35 : 0));
+    const env = { rent: 380000 * Math.pow(1.04, year - 2019), groc: 160000 * f, cafe1: 30000 * f * (year > 2021 ? 1.6 : 1), fuel: 55000 * f, club: year > 2020 ? 70000 * f : 0, elec: 45000 * f };
+    const byEnvelope = Object.fromEntries(Object.entries(env).filter(([, v]) => v > 0).map(([k2, v]) => [k2, { spent: Math.round(v), saved: 0 }]));
+    const spent = Object.values(byEnvelope).reduce((a2, v) => a2 + v.spent, 0);
+    const income = year >= 2025 ? Math.round(spent * 1.35) : 0;
+    return { id, status: "closed", leftoverFromPrior: 0, plan: {}, imported: year < 2025 ? "numbers" : undefined, incomeTracked: year < 2025 ? false : undefined,
+      summary: { income, spent, saved: 0, debtPaid: year < 2023 ? 92500 : 0, planned: 0, remaining: income - spent, byEnvelope, byMember: {} } } as Period;
+  }),
 ];
