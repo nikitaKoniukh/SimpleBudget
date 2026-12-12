@@ -102,8 +102,9 @@ async function main() {
     // look elsewhere only when that category is new.
     const gid = groupId.get(e.group)!;
     const free = (x: { id: string; name: string }) => names(e).includes(x.name) && !used.has(x.id);
+    // Then anywhere (same savings/spending kind): «Аренда» may live outside «Дом» today.
     const hit = liveEnvs.find((x) => x.groupId === gid && free(x))
-      ?? (gid.startsWith("hg_") ? liveEnvs.find((x) => free(x) && (kindOfGroup.get(x.groupId) === "savings") === savings) : undefined);
+      ?? liveEnvs.find((x) => free(x) && (kindOfGroup.get(x.groupId) === "savings") === savings);
     if (hit) used.add(hit.id);
     envKind.set(e.key, savings ? "savings" : "spend");
     if (hit) { envId.set(e.key, hit.id); report.push(`  = ${g.name} / ${e.name}  →  existing «${envSnap!.docs.find((d) => d.id === hit.id)!.get("name")}»`); continue; }
@@ -161,6 +162,11 @@ async function main() {
     byYear.set(m.slice(0, 4), yr);
   }
   console.log(`Household ${HID}\n\nCategories:\n${report.join("\n")}`);
+  // Today's subcategories the import doesn't use — to fix the mapping by hand if needed.
+  const groupName = new Map(groupsSnap!.docs.map((d) => [d.id, d.get("name") as string]));
+  const unused = envSnap!.docs.filter((d) => !used.has(d.id) && kindOfGroup.get(d.get("groupId")) !== "savings");
+  console.log(`\nYour subcategories not matched by the import (${unused.length}):`);
+  for (const d of unused) console.log(`  · ${groupName.get(d.get("groupId")) ?? "?"} / ${d.get("name")}${d.get("archived") ? " (hidden)" : ""}`);
   console.log(`\nMonths to import: ${[...byYear.values()].reduce((a, y) => a + y.months, 0)}, transactions: ${txCount}`);
   if (skipped.length) console.log(`Skipped (already in the app): ${skipped.join(", ")}`);
   console.log("\nYear      months    spent ₪     saved ₪    income ₪");
