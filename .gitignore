@@ -46,7 +46,7 @@ app.*.map.json
 
 # Cloud Functions
 /functions/node_modules/
-/functions/package-lock.json
+# functions/package-lock.json is committed: Cloud Build runs npm ci on it
 
 # personal budget history (import-history input)
 web/scripts/history/
