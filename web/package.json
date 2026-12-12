@@ -11,7 +11,8 @@
     "typecheck": "tsc -b",
     "migrate": "tsx scripts/migrate-v2.ts",
     "deploy": "npm test && npm run build && cd .. && firebase deploy --only hosting,firestore,functions && cd web && npm run recompute",
-    "recompute": "tsx scripts/recompute-v2.ts"
+    "recompute": "tsx scripts/recompute-v2.ts",
+    "import-history": "tsx scripts/import-history.ts"
   },
   "dependencies": {
     "@tabler/icons-react": "^3.57.0",
