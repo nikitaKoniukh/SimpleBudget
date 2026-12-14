@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { DatePick, dayToDate, isoDay } from "../components/DatePick";
 import { useSession } from "../data/session";
 import { addEnvelope, addTx, saveSource, setEnvelopeTarget, updateEnvelope, useCatalog, useMonthTx, type Debt, type Envelope } from "../v2/client";
 import { debtsPaid } from "../v2/view";
@@ -46,7 +47,10 @@ export function Pots() {
   const cat = useCatalog(hid);
   const [withdraw, setWithdraw] = useState<{ id: string; name: string } | null>(null);
   const [amount, setAmount] = useState("");
-  const [armedDebt, setArmedDebt] = useState<string | null>(null);
+  const [armedDebt, setArmedDebtRaw] = useState<string | null>(null);
+  const [payDay, setPayDay] = useState(isoDay(new Date()));
+  const [wDay, setWDay] = useState(isoDay(new Date()));
+  const setArmedDebt = (id: string | null) => { setPayDay(isoDay(new Date())); setArmedDebtRaw(id); };
   const [wError, setWError] = useState(false);
   const [toIncome, setToIncome] = useState(true);
   const [editPot, setEditPot] = useState<{ env: Envelope | null; name: string; target: string; date: string; inTotal: boolean } | null>(null);
@@ -82,14 +86,14 @@ export function Pots() {
 
   const payDebt = (d: Debt) => {
     if (!hid || !firebaseUser) return;
-    void addTx(hid, firebaseUser.uid, { type: "loanPayment", amount: d.monthlyPayment ?? 0, date: new Date(), debtId: d.id, memberId: SHARED });
+    void addTx(hid, firebaseUser.uid, { type: "loanPayment", amount: d.monthlyPayment ?? 0, date: dayToDate(payDay), debtId: d.id, memberId: SHARED });
   };
   const doWithdraw = () => {
     const a = parseAmount(amount);
     const bal = pots.find((p) => p.env.id === withdraw?.id)?.balance ?? 0;
     if (!a || a > bal) { setWError(true); return; }
     if (!withdraw || !hid || !firebaseUser) return;
-    const now = new Date();
+    const now = dayToDate(wDay);
     void addTx(hid, firebaseUser.uid, { type: "withdrawal", amount: a, date: now, envelopeId: withdraw.id, memberId: firebaseUser.uid });
     if (toIncome) {
       // Same as the Flutter app: money taken from savings counts as this month's income.
@@ -139,7 +143,7 @@ export function Pots() {
                 <div className="mt-auto flex gap-1.5 pt-1">
                   <Link to={{ pathname: "/add", search: `?kind=deposit&env=${env.id}${search ? "&" + search.slice(1) : ""}` }}
                     className="grid h-9 flex-1 place-items-center rounded-[10px] bg-primary text-xs font-semibold text-on-primary no-underline">{t("pots.deposit")}</Link>
-                  <button type="button" onClick={() => setWithdraw({ id: env.id, name: env.name })} disabled={balance <= 0}
+                  <button type="button" onClick={() => { setWDay(isoDay(new Date())); setWithdraw({ id: env.id, name: env.name }); }} disabled={balance <= 0}
                     className="h-9 flex-1 rounded-[10px] bg-mint text-xs font-semibold text-ink disabled:opacity-40">{t("pots.withdraw")}</button>
                 </div>
               </div>
@@ -175,9 +179,12 @@ export function Pots() {
                     </span>
                     {d.status === "active" && d.monthlyPayment ? (
                       armedDebt === d.id ? (
-                        <button type="button" onClick={() => { payDebt(d); setArmedDebt(null); }} className="h-8 rounded-[10px] bg-primary px-3 text-xs font-semibold text-on-primary">
-                          {t("pots.confirm")} · {ils(d.monthlyPayment, loc)}
-                        </button>
+                        <span className="flex gap-2">
+                          <button type="button" onClick={() => setArmedDebt(null)} className="h-8 rounded-[10px] bg-mint px-3 text-xs font-semibold text-ink">{t("plan.cancel")}</button>
+                          <button type="button" onClick={() => { payDebt(d); setArmedDebt(null); }} className="h-8 rounded-[10px] bg-primary px-3 text-xs font-semibold text-on-primary">
+                            {t("pots.confirm")} · {ils(d.monthlyPayment, loc)}
+                          </button>
+                        </span>
                       ) : paidNow.has(d.id) ? (
                         <span className="flex items-center gap-2">
                           <span className="font-semibold text-primary">{t("pots.paidThisMonth")}</span>
@@ -190,6 +197,7 @@ export function Pots() {
                       )
                     ) : null}
                   </div>
+                  {armedDebt === d.id && <div className="mt-2"><DatePick value={payDay} onChange={setPayDay} size="sm" /></div>}
                 </div>
               );
             })}
@@ -262,6 +270,7 @@ export function Pots() {
                 onKeyDown={(e) => { if (e.key === "Enter") doWithdraw(); if (e.key === "Escape") setWithdraw(null); }}
                 className="num h-14 w-full rounded-[14px] border border-ink/15 bg-white px-4 text-2xl font-bold outline-none focus:border-primary" />
             </label>
+            <DatePick value={wDay} onChange={setWDay} />
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" checked={toIncome} onChange={(e) => setToIncome(e.target.checked)} className="size-4 accent-[#3d7a5f]" />
               {t("pots.toIncome")}
