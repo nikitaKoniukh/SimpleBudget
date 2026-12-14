@@ -40,7 +40,7 @@ export const ru = {
   add2: {
     expense: "Расход", income: "Доход", deposit: "В копилку",
     category: "Категория", source: "Источник", pot: "Копилка", all: "Все…", fewer: "Свернуть",
-    who: "Кто", shared: "Общее", today: "Сегодня", date: "Дата",
+    who: "Кто", shared: "Общее", today: "Сегодня", date: "Дата", yesterday: "Вчера", pickDate: "Другая дата",
     note: "Заметка или #тег", left: "Останется в «{{name}}»: {{amount}}",
     save_expense: "Сохранить расход", save_income: "Сохранить доход", save_deposit: "Отложить", update: "Сохранить изменения",
     close: "Закрыть", erase: "Стереть", saved: "Записано", needAmount: "Введите сумму", needCategory: "Выберите категорию",
@@ -154,7 +154,7 @@ export const en: Strings = {
   add2: {
     expense: "Expense", income: "Income", deposit: "To savings",
     category: "Category", source: "Source", pot: "Pot", all: "All…", fewer: "Fewer",
-    who: "Who", shared: "Shared", today: "Today", date: "Date",
+    who: "Who", shared: "Shared", today: "Today", date: "Date", yesterday: "Yesterday", pickDate: "Other date",
     note: "Note or #tag", left: "Left in “{{name}}”: {{amount}}",
     save_expense: "Save expense", save_income: "Save income", save_deposit: "Put aside", update: "Save changes",
     close: "Close", erase: "Delete", saved: "Saved", needAmount: "Enter an amount", needCategory: "Pick a category",
@@ -266,7 +266,7 @@ export const he: Strings = {
   add2: {
     expense: "הוצאה", income: "הכנסה", deposit: "לחיסכון",
     category: "קטגוריה", source: "מקור", pot: "קופה", all: "הכול…", fewer: "פחות",
-    who: "מי", shared: "משותף", today: "היום", date: "תאריך",
+    who: "מי", shared: "משותף", today: "היום", date: "תאריך", yesterday: "אתמול", pickDate: "תאריך אחר",
     note: "הערה או #תגית", left: "יישאר ב„{{name}}”: {{amount}}",
     save_expense: "שמירת הוצאה", save_income: "שמירת הכנסה", save_deposit: "הפרשה לחיסכון", update: "שמירת שינויים",
     close: "סגירה", erase: "מחיקה", saved: "נשמר", needAmount: "הזינו סכום", needCategory: "בחרו קטגוריה",

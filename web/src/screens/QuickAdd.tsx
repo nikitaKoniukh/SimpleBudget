@@ -67,6 +67,7 @@ export function QuickAdd() {
   }, [editing.data, prefilled]);
 
   const agorot = parseAmount(amount);
+  const isOther = day !== isoDay(today) && day !== isoDay(new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1));
   const options: { id: string; name: string; color?: string; icon?: string }[] = useMemo(() => {
     if (kind === "income") return cat.sources.filter((s) => !s.archived).map((s) => ({ id: s.id, name: s.name, color: "#5f9c7f", icon: "cash" }));
     const grp = new Map(cat.groups.map((g) => [g.id, g]));
@@ -158,11 +159,6 @@ export function QuickAdd() {
               onKeyDown={(e) => { if (e.key === "Enter") save(); }} />
           </label>
           <div className="mt-2.5 flex flex-wrap justify-center gap-1.5">
-            <label className="relative rounded-[8px] bg-mint px-2.5 py-1.5 text-xs font-semibold">
-              {day === isoDay(today) ? t("add2.today") : new Date(day).toLocaleDateString(loc, { day: "numeric", month: "short" })}
-              <input type="date" value={day} max={isoDay(today)} onChange={(e) => e.target.value && setDay(e.target.value)}
-                aria-label={t("add2.date")} className="absolute inset-0 cursor-pointer opacity-0" />
-            </label>
             {leftInTarget !== null && (
               <span className={`num rounded-[8px] px-2.5 py-1.5 text-xs font-semibold ${leftInTarget < 0 ? "bg-over/15 text-over-text" : "bg-mint"}`}>
                 {t("add2.left", { name: options.find((o) => o.id === target)?.name ?? "", amount: ils(leftInTarget, loc) })}
@@ -188,6 +184,25 @@ export function QuickAdd() {
                 {showAll ? t("add2.fewer") : t("add2.all")}
               </button>
             )}
+          </div>
+        </div>
+
+        <div>
+          <div className="mb-2 text-xs font-semibold text-muted">{t("add2.date")}</div>
+          <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={t("add2.date")}>
+            {[isoDay(today), isoDay(new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1))].map((d, i) => (
+              <button key={d} type="button" role="radio" aria-checked={day === d} onClick={() => setDay(d)}
+                className={`rounded-[12px] px-3 py-[7px] text-[13px] ${day === d ? "bg-primary font-semibold text-on-primary" : "bg-mint text-muted"}`}>
+                {i === 0 ? t("add2.today") : t("add2.yesterday")}
+              </button>
+            ))}
+            {/* Any date, past or future (a payment due later this month, a bill paid in another month). */}
+            <label className={`relative flex items-center gap-1.5 rounded-[12px] px-3 py-[7px] text-[13px] ${isOther ? "bg-primary font-semibold text-on-primary" : "bg-mint text-muted"}`}>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></svg>
+              {isOther ? new Date(`${day}T12:00`).toLocaleDateString(loc, { day: "numeric", month: "long", year: day.slice(0, 4) === String(today.getFullYear()) ? undefined : "numeric" }) : t("add2.pickDate")}
+              <input type="date" value={day} onChange={(e) => e.target.value && setDay(e.target.value)}
+                aria-label={t("add2.pickDate")} className="absolute inset-0 cursor-pointer opacity-0" />
+            </label>
           </div>
         </div>
 
