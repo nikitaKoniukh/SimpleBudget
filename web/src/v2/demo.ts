@@ -14,7 +14,8 @@ export const demoGroups: Group[] = [
 ];
 export const demoEnvelopes: Envelope[] = [
   e("rent", "home", "Аренда", 0), e("elec", "home", "Электричество", 1), e("groc", "food", "Продукты", 0),
-  e("cafe1", "cafe", "Кафе", 0), e("fuel", "car", "Бензин", 0), e("club", "kids", "Кружки", 0),
+  e("cafe1", "cafe", "Кафе", 0), e("fuel", "car", "Бензин", 0), e("club", "kids", "Кружки", 0), e("water", "home", "Вода", 2), e("arnona", "home", "Арнона", 3),
+  e("rest", "cafe", "Рестораны", 1), e("park", "car", "Стоянка", 1), e("school", "kids", "Школа", 1),
   e("trip", "save", "Отпуск 2027", 0, { target: 3000000, balance: 1840000 }),
   e("cushion", "save", "Подушка", 1, { target: 4000000, balance: 2850000 }),
 ];

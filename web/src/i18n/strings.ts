@@ -39,7 +39,7 @@ export const ru = {
   noHousehold: "Аккаунт не состоит в семье. Войдите тем же Google-аккаунтом, что и в мобильном приложении.",
   add2: {
     expense: "Расход", income: "Доход", deposit: "В копилку",
-    category: "Категория", source: "Источник", pot: "Копилка", all: "Все…", fewer: "Свернуть",
+    category: "Категория", source: "Источник", pot: "Копилка", all: "Все…", fewer: "Свернуть", findAll: "Найти · все {{count}}", searchCategory: "Поиск категории", searchSource: "Поиск источника", nothingFound: "Ничего не найдено",
     who: "Кто", shared: "Общее", today: "Сегодня", date: "Дата", yesterday: "Вчера", pickDate: "Другая дата",
     note: "Заметка или #тег", left: "Останется в «{{name}}»: {{amount}}",
     save_expense: "Сохранить расход", save_income: "Сохранить доход", save_deposit: "Отложить", update: "Сохранить изменения",
@@ -153,7 +153,7 @@ export const en: Strings = {
   noHousehold: "This account isn't in a household. Sign in with the same Google account as in the mobile app.",
   add2: {
     expense: "Expense", income: "Income", deposit: "To savings",
-    category: "Category", source: "Source", pot: "Pot", all: "All…", fewer: "Fewer",
+    category: "Category", source: "Source", pot: "Pot", all: "All…", fewer: "Fewer", findAll: "Search · all {{count}}", searchCategory: "Search categories", searchSource: "Search sources", nothingFound: "Nothing found",
     who: "Who", shared: "Shared", today: "Today", date: "Date", yesterday: "Yesterday", pickDate: "Other date",
     note: "Note or #tag", left: "Left in “{{name}}”: {{amount}}",
     save_expense: "Save expense", save_income: "Save income", save_deposit: "Put aside", update: "Save changes",
@@ -265,7 +265,7 @@ export const he: Strings = {
   noHousehold: "החשבון לא משויך למשפחה. היכנסו עם אותו חשבון Google כמו באפליקציה.",
   add2: {
     expense: "הוצאה", income: "הכנסה", deposit: "לחיסכון",
-    category: "קטגוריה", source: "מקור", pot: "קופה", all: "הכול…", fewer: "פחות",
+    category: "קטגוריה", source: "מקור", pot: "קופה", all: "הכול…", fewer: "פחות", findAll: "חיפוש · כל {{count}}", searchCategory: "חיפוש קטגוריה", searchSource: "חיפוש מקור", nothingFound: "לא נמצא",
     who: "מי", shared: "משותף", today: "היום", date: "תאריך", yesterday: "אתמול", pickDate: "תאריך אחר",
     note: "הערה או #תגית", left: "יישאר ב„{{name}}”: {{amount}}",
     save_expense: "שמירת הוצאה", save_income: "שמירת הכנסה", save_deposit: "הפרשה לחיסכון", update: "שמירת שינויים",

@@ -67,12 +67,26 @@ export function QuickAdd() {
   }, [editing.data, prefilled]);
 
   const agorot = parseAmount(amount);
-  const options: { id: string; name: string; color?: string; icon?: string }[] = useMemo(() => {
+  type Opt = { id: string; name: string; color?: string; icon?: string; group?: string; groupOrder?: number; order?: number };
+  const options: Opt[] = useMemo(() => {
     if (kind === "income") return cat.sources.filter((s) => !s.archived).map((s) => ({ id: s.id, name: s.name, color: "#5f9c7f", icon: "cash" }));
     const grp = new Map(cat.groups.map((g) => [g.id, g]));
     return recentEnvelopes(monthTx.data, cat.envelopes, kind, cat.groups)
-      .map((e: Envelope) => ({ id: e.id, name: e.name, color: grp.get(e.groupId)?.color, icon: grp.get(e.groupId)?.icon }));
+      .map((e: Envelope) => { const g = grp.get(e.groupId); return { id: e.id, name: e.name, color: g?.color, icon: g?.icon, group: g?.name, groupOrder: g?.order, order: e.order }; });
   }, [kind, cat, monthTx.data]);
+  // Search: matches the subcategory or its category, ignoring case and ё/е.
+  const [query, setQuery] = useState("");
+  const norm = (x: string) => x.toLocaleLowerCase().replace(/ё/g, "е").trim();
+  const found = useMemo(() => {
+    const q = norm(query);
+    const list = options.filter((o) => !q || norm(o.name).includes(q) || norm(o.group ?? "").includes(q));
+    // Exact/prefix name matches first, then category order as in the Budget tab.
+    return list.sort((a, b) => {
+      const pa = q && norm(a.name).startsWith(q) ? 0 : 1, pb = q && norm(b.name).startsWith(q) ? 0 : 1;
+      return pa - pb || (a.groupOrder ?? 0) - (b.groupOrder ?? 0) || (a.order ?? 0) - (b.order ?? 0);
+    });
+  }, [options, query]);
+  const pick = (id: string) => { setTarget(id); setError(null); setShowAll(false); setQuery(""); };
 
   // Pick the most used one so a typical entry is: amount → save.
   useEffect(() => {
@@ -125,7 +139,10 @@ export function QuickAdd() {
     close();
   };
 
-  const visible = showAll ? options : options.slice(0, 7);
+  // Most used first; a category picked through search joins the row so the choice stays visible.
+  const top = options.slice(0, 7);
+  const picked = target && !top.some((o) => o.id === target) ? options.find((o) => o.id === target) : undefined;
+  const visible = picked ? [picked, ...top.slice(0, 6)] : top;
   const members = [...(household?.memberIds ?? []), SHARED];
 
   return (
@@ -178,12 +195,37 @@ export function QuickAdd() {
               </button>
             ))}
             {options.length > 7 && (
-              <button type="button" onClick={() => setShowAll((v) => !v)}
-                className="rounded-[12px] border border-dashed border-ink/25 px-2.5 py-[7px] text-[13px] text-muted">
-                {showAll ? t("add2.fewer") : t("add2.all")}
+              <button type="button" onClick={() => { setShowAll((v) => !v); setQuery(""); }} aria-expanded={showAll}
+                className={`flex items-center gap-1.5 rounded-[12px] px-2.5 py-[7px] text-[13px] ${showAll ? "bg-primary font-semibold text-on-primary" : "border border-dashed border-ink/25 text-muted"}`}>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
+                {showAll ? t("add2.fewer") : t("add2.findAll", { count: options.length })}
               </button>
             )}
           </div>
+          {showAll && (
+            <div className="mt-2 rounded-[16px] border border-ink/10 bg-white p-2">
+              <input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} type="search" enterKeyHint="done"
+                placeholder={kind === "income" ? t("add2.searchSource") : t("add2.searchCategory")} aria-label={t("add2.searchCategory")}
+                onKeyDown={(e) => { if (e.key === "Enter" && found[0]) { e.preventDefault(); pick(found[0].id); } if (e.key === "Escape") setShowAll(false); }}
+                className="h-11 w-full rounded-[12px] bg-mint/60 px-3.5 text-[15px] outline-none focus:ring-2 focus:ring-primary/40" />
+              <ul className="mt-1 max-h-[42vh] overflow-y-auto overscroll-contain" role="listbox" aria-label={t("add2.category")}>
+                {found.map((o, i) => (
+                  <li key={o.id}>
+                    {o.group && !query && found[i - 1]?.group !== o.group && (
+                      <div className="px-2 pb-1 pt-2.5 text-[11px] font-semibold uppercase tracking-wide text-muted">{o.group}</div>
+                    )}
+                    <button type="button" role="option" aria-selected={target === o.id} onClick={() => pick(o.id)}
+                      className={`flex w-full items-center gap-2.5 rounded-[10px] px-2 py-2 text-start text-[14px] ${target === o.id ? "bg-mint font-semibold" : "hover:bg-mint/50"}`}>
+                      <CategoryIcon icon={o.icon} color={o.color} size={26} />
+                      <span className="min-w-0 flex-1 truncate">{o.name}</span>
+                      {query && o.group && <span className="shrink-0 text-xs text-muted">{o.group}</span>}
+                    </button>
+                  </li>
+                ))}
+                {!found.length && <li className="px-2 py-3 text-sm text-muted">{t("add2.nothingFound")}</li>}
+              </ul>
+            </div>
+          )}
         </div>
 
         <div>
