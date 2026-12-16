@@ -9,7 +9,7 @@ export const ru = {
   h2: {
     canToday: "Можно потратить сегодня", everyday: "Повседневные траты", leftMonth: "Осталось на месяц", days: "ещё {{count}} дн.", overMonth: "Перерасход за месяц", unplanned: "Вне плана", carryPlus: "С {{month}} осталось {{amount}}", carryMinus: "{{month}} закрыт с перерасходом {{amount}}",
     onTrack: "Идёте в графике", ahead: "Тратите быстрее плана", slow: "Тратите медленнее плана", today: "сегодня",
-    income: "Доход", spent: "Расход", saved: "Отложено", attention: "Внимание", budgets: "Бюджеты", all: "Все",
+    income: "Доход", spent: "Расход", saved: "Отложено", attention: "Внимание", budgets: "Бюджеты", all: "Все", allCategories: "Все категории",
     recent: "Последние операции", capital: "Копилки {{pots}} · Долги {{debts}}", over: "перерасход {{amount}}",
     billSoon: "{{name}} · {{when}}", autopay: "Скоро спишется автоматически", pastMonth: "Итоги месяца", noPlanHint: "Задайте план месяца, чтобы видеть бюджеты.", setPlan: "Задать план",
   },
@@ -46,7 +46,7 @@ export const ru = {
     close: "Закрыть", erase: "Стереть", saved: "Записано", needAmount: "Введите сумму", needCategory: "Выберите категорию",
   },
   act: {
-    title: "Операции", search: "Магазин, заметка или #тег", all: "Все", expenses: "Расходы", incomes: "Доходы",
+    title: "Операции", viewLabel: "Как показать", byDay: "По дням", byCategory: "По категориям", entries: "{{count}} опер.", ofPlan: "план {{amount}}", search: "Магазин, заметка или #тег", all: "Все", expenses: "Расходы", incomes: "Доходы",
     tags: "Частые теги", empty: "Ничего не найдено.", total: "{{count}} операций · {{amount}}", delete: "Удалить", edit: "Изменить",
     confirmDelete: "Да, удалить {{amount}}", pending: "ждёт сети", today: "Сегодня", yesterday: "Вчера",
     t_expense: "Расход", t_income: "Доход", t_deposit: "В копилку", t_withdrawal: "Из копилки", t_adjustment: "Корректировка", t_loanPayment: "Платёж по кредиту",
@@ -126,7 +126,7 @@ export const en: Strings = {
   h2: {
     canToday: "You can spend today", everyday: "Everyday spending", leftMonth: "Left this month", days: "{{count}} days to go", overMonth: "Over this month", unplanned: "Outside the plan", carryPlus: "{{amount}} left over from {{month}}", carryMinus: "{{month}} ended {{amount}} over",
     onTrack: "On track", ahead: "Spending faster than planned", slow: "Spending slower than planned", today: "today",
-    income: "Income", spent: "Spent", saved: "Saved", attention: "Needs attention", budgets: "Budgets", all: "All",
+    income: "Income", spent: "Spent", saved: "Saved", attention: "Needs attention", budgets: "Budgets", all: "All", allCategories: "All categories",
     recent: "Recent", capital: "Savings {{pots}} · Debts {{debts}}", over: "over by {{amount}}",
     billSoon: "{{name}} · {{when}}", autopay: "Will be logged automatically soon", pastMonth: "Month summary", noPlanHint: "Set a month plan to see budgets.", setPlan: "Set plan",
   },
@@ -163,7 +163,7 @@ export const en: Strings = {
     close: "Close", erase: "Delete", saved: "Saved", needAmount: "Enter an amount", needCategory: "Pick a category",
   },
   act: {
-    title: "Activity", search: "Shop, note or #tag", all: "All", expenses: "Expenses", incomes: "Income",
+    title: "Activity", viewLabel: "View", byDay: "By day", byCategory: "By category", entries: "{{count}} entries", ofPlan: "plan {{amount}}", search: "Shop, note or #tag", all: "All", expenses: "Expenses", incomes: "Income",
     tags: "Frequent tags", empty: "Nothing found.", total: "{{count}} items · {{amount}}", delete: "Delete", edit: "Edit",
     confirmDelete: "Yes, delete {{amount}}", pending: "waiting for network", today: "Today", yesterday: "Yesterday",
     t_expense: "Expense", t_income: "Income", t_deposit: "To savings", t_withdrawal: "From savings", t_adjustment: "Adjustment", t_loanPayment: "Loan payment",
@@ -241,7 +241,7 @@ export const he: Strings = {
   h2: {
     canToday: "אפשר להוציא היום", everyday: "הוצאות שוטפות", leftMonth: "נשאר החודש", days: "עוד {{count}} ימים", overMonth: "חריגה החודש", unplanned: "מחוץ לתכנון", carryPlus: "נשארו {{amount}} מ{{month}}", carryMinus: "{{month}} נסגר בחריגה של {{amount}}",
     onTrack: "בקצב התכנון", ahead: "מוציאים מהר מהתכנון", slow: "מוציאים לאט מהתכנון", today: "היום",
-    income: "הכנסות", spent: "הוצאות", saved: "נחסך", attention: "דורש תשומת לב", budgets: "תקציבים", all: "הכול",
+    income: "הכנסות", spent: "הוצאות", saved: "נחסך", attention: "דורש תשומת לב", budgets: "תקציבים", all: "הכול", allCategories: "כל הקטגוריות",
     recent: "פעולות אחרונות", capital: "חסכונות {{pots}} · חובות {{debts}}", over: "חריגה {{amount}}",
     billSoon: "{{name}} · {{when}}", autopay: "יירשם אוטומטית בקרוב", pastMonth: "סיכום החודש", noPlanHint: "הגדירו תכנון חודשי כדי לראות תקציבים.", setPlan: "הגדרת תכנון",
   },
@@ -278,7 +278,7 @@ export const he: Strings = {
     close: "סגירה", erase: "מחיקה", saved: "נשמר", needAmount: "הזינו סכום", needCategory: "בחרו קטגוריה",
   },
   act: {
-    title: "פעולות", search: "חנות, הערה או #תגית", all: "הכול", expenses: "הוצאות", incomes: "הכנסות",
+    title: "פעולות", viewLabel: "תצוגה", byDay: "לפי ימים", byCategory: "לפי קטגוריות", entries: "{{count}} פעולות", ofPlan: "תכנון {{amount}}", search: "חנות, הערה או #תגית", all: "הכול", expenses: "הוצאות", incomes: "הכנסות",
     tags: "תגיות נפוצות", empty: "לא נמצא דבר.", total: "{{count}} פעולות · {{amount}}", delete: "מחיקה", edit: "עריכה",
     confirmDelete: "כן, למחוק {{amount}}", pending: "ממתין לרשת", today: "היום", yesterday: "אתמול",
     t_expense: "הוצאה", t_income: "הכנסה", t_deposit: "לחיסכון", t_withdrawal: "מהחיסכון", t_adjustment: "תיקון", t_loanPayment: "תשלום הלוואה",

@@ -168,7 +168,7 @@ export function Home() {
 
           <div className="flex flex-col gap-4">
             <section>
-              <SectionHead title={t("h2.budgets")} to={{ pathname: "/budget", search: keep }} label={t("h2.all")} />
+              <SectionHead title={t("h2.budgets")} to={{ pathname: "/activity", search: keep ? `${keep}&view=cat` : "?view=cat" }} label={t("h2.allCategories")} />
               <div className="panel px-4 py-1.5">
                 {budgets.length === 0 ? (
                   <div className="flex items-center justify-between gap-3 py-3">
