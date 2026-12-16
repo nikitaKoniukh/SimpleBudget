@@ -108,7 +108,7 @@ for (const b of bills.docs.filter((x) => x.get("active") !== false)) {
     if (!env.has(GRANNY.id)) ops.push({ ref: h.collection("envelopes").doc(GRANNY.id), data: {
       groupId: GRANNY.group, name: GRANNY.name, order: 99, archived: false, includeInTotal: false, openingBalance: 0,
       recurring: { day: b.get("dayOfMonth"), amount: b.get("amount"), since: FIRST_AUTO_MONTH },
-    } });
+    }, merge: true }); // set (creates), not update
     ops.push({ ref: b.ref, data: { active: false, envelopeId: GRANNY.id }, merge: true });
     continue;
   }
