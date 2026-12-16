@@ -131,3 +131,20 @@ describe("billPaid", () => {
     expect(billPaid(bill, [])).toBe(false);
   });
 });
+
+import { recurringItems } from "./view";
+describe("recurringItems", () => {
+  const g = [{ id: "home", name: "Дом", color: "#000", icon: "home", kind: "monthly" as const, order: 0, archived: false }];
+  const env = (id: string, r: object) => ({ id, groupId: "home", name: id, order: 0, archived: false, includeInTotal: true, recurring: r as never });
+  it("next date: this month until posted, then next month; respects 'since' and short months", () => {
+    const today = new Date(2026, 1, 10); // 10 Feb 2026
+    const items = recurringItems([
+      env("a", { day: 12, amount: 100 }),
+      env("b", { day: 5, amount: 100, lastPosted: "2026-02" }),
+      env("c", { day: 31, amount: 100 }),
+      env("d", { day: 12, amount: 100, since: "2026-03" }),
+    ], g, today);
+    expect(items.map((i) => [i.env.id, i.inDays])).toEqual([["a", 2], ["c", 18], ["b", 23], ["d", 30]]);
+    expect(items.find((i) => i.env.id === "b")!.postedThisMonth).toBe(true);
+  });
+});

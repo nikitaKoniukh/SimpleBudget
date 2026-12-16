@@ -73,6 +73,26 @@ export function upcoming(bills: Bill[], today: Date, n = 3) {
     .slice(0, n);
 }
 
+export interface RecurringItem { env: Envelope; group?: Group; amount: number; day: number; inDays: number; postedThisMonth: boolean }
+
+/** Monthly payments set on subcategories, next one first. Posted this month → its next date is next month. */
+export function recurringItems(envs: Envelope[], groups: Group[], today: Date): RecurringItem[] {
+  const t = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  const month = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}`;
+  const dueIn = (y: number, m: number, day: number) => new Date(y, m, Math.min(day, new Date(y, m + 1, 0).getDate()));
+  const grp = new Map(groups.map((g) => [g.id, g]));
+  return envs
+    .filter((e) => e.recurring && !e.archived)
+    .map((env) => {
+      const r = env.recurring!;
+      const posted = (r.lastPosted ?? "") >= month;
+      let due = dueIn(t.getFullYear(), t.getMonth(), r.day);
+      if (posted || due < t || (r.since ?? "") > month) due = dueIn(t.getFullYear(), t.getMonth() + 1, r.day);
+      return { env, group: grp.get(env.groupId), amount: r.amount, day: r.day, inDays: Math.round((due.getTime() - t.getTime()) / 86_400_000), postedThisMonth: posted };
+    })
+    .sort((x, y) => x.inDays - y.inDays);
+}
+
 /** Envelopes most used recently first, for quick-add chips. */
 export function recentEnvelopes(txs: Tx[], envs: Envelope[], type: "expense" | "deposit", groups: Group[]): Envelope[] {
   const kindOk = new Set(groups.filter((g) => (type === "deposit" ? g.kind === "savings" : g.kind !== "savings")).map((g) => g.id));

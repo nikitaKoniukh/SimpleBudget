@@ -27,7 +27,9 @@ export function Settings() {
       download(`syncmonth-${new Date().toISOString().slice(0, 10)}.csv`, csv);
     } finally { setExporting(false); }
   };
-  const links = [["categories", "mng.categories"], ["bills", "mng.bills"], ["debts", "mng.debts"], ["sources", "mng.sources"]] as const;
+  // Recurring payments now live on subcategories; the old list shows only while unconverted bills remain.
+  const links = ([["categories", "mng.categories"], ["bills", "mng.bills"], ["debts", "mng.debts"], ["sources", "mng.sources"]] as const)
+    .filter(([to]) => to !== "bills" || cat.bills.length > 0);
   return (
     <div className="flex max-w-xl flex-col gap-3">
       <h1 className="font-display text-[26px] font-semibold tracking-tight">{t("nav.settings")}</h1>

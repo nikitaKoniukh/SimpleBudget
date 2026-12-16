@@ -1,17 +1,18 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
-  deleteEnvelope, mergeEnvelope, setGroupArchived, updateEnvelope, updateGroupLook, type Envelope, type Group,
+  deleteEnvelope, mergeEnvelope, setEnvelopeRecurring, setGroupArchived, updateEnvelope, updateGroupLook, type Envelope, type Group,
 } from "../v2/client";
 import { CATEGORY_ICONS, CategoryIcon, TINTS, tintFor } from "../lib/categoryStyle";
+import { parseAmount } from "../lib/money";
 
 export type SheetTarget = { kind: "group"; group: Group } | { kind: "envelope"; env: Envelope };
 
 const input = "h-11 w-full rounded-[12px] border border-ink/15 bg-white px-3 text-sm outline-none focus:border-[1.5px] focus:border-primary";
 
 /** Bottom sheet to edit a category (name, icon, colour) or a subcategory (name, move, merge, delete). */
-export function CategorySheet({ hid, target, groups, envelopes, onClose }: {
-  hid: string; target: SheetTarget; groups: Group[]; envelopes: Envelope[]; onClose: () => void;
+export function CategorySheet({ hid, target, groups, envelopes, onClose, planAmount }: {
+  hid: string; target: SheetTarget; groups: Group[]; envelopes: Envelope[]; onClose: () => void; planAmount?: number;
 }) {
   const { t } = useTranslation();
   const g = target.kind === "group" ? target.group : null;
@@ -24,11 +25,25 @@ export function CategorySheet({ hid, target, groups, envelopes, onClose }: {
   const [armed, setArmed] = useState<"merge" | "delete" | null>(null);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
+  // Monthly payment on a fixed day, posted automatically (spending subcategories only).
+  const [recOn, setRecOn] = useState(!!e?.recurring);
+  const [recDay, setRecDay] = useState(String(e?.recurring?.day ?? new Date().getDate()));
+  const [recAmount, setRecAmount] = useState(() => {
+    const a = e?.recurring?.amount ?? planAmount;
+    return a ? String(a / 100).replace(".", ",") : "";
+  });
+  const isSpend = e ? groups.find((x) => x.id === e.groupId)?.kind !== "savings" : false;
 
   const save = () => {
     if (!name.trim()) return;
     if (g) void updateGroupLook(hid, g.id, { name: name.trim(), icon, color });
-    if (e) void updateEnvelope(hid, e.id, { name: name.trim(), groupId });
+    if (e) {
+      const amount = parseAmount(recAmount), day = Number(recDay);
+      if (recOn && (!amount || !(day >= 1 && day <= 31))) { setNote(t("catx.recInvalid")); return; }
+      void updateEnvelope(hid, e.id, { name: name.trim(), groupId });
+      if (recOn) void setEnvelopeRecurring(hid, e, { day, amount: amount! });
+      else if (e.recurring) void setEnvelopeRecurring(hid, e, null);
+    }
     onClose();
   };
   const run = async (fn: () => Promise<unknown>) => { setBusy(true); try { await fn(); onClose(); } catch { setNote(t("catx.failed")); } finally { setBusy(false); } };
@@ -82,6 +97,24 @@ export function CategorySheet({ hid, target, groups, envelopes, onClose }: {
               <select value={groupId} onChange={(ev) => setGroupId(ev.target.value)} className={input}>
                 {groups.filter((x) => !x.archived).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
               </select></label>
+
+            {isSpend && (
+              <div className="flex flex-col gap-2 rounded-[14px] bg-mint/60 p-3">
+                <label className="flex items-center justify-between gap-3">
+                  <span className="text-sm font-semibold">{t("catx.recurring")}</span>
+                  <input type="checkbox" role="switch" checked={recOn} onChange={(ev) => setRecOn(ev.target.checked)} className="size-5 accent-[#3d7a5f]" />
+                </label>
+                {recOn && (
+                  <div className="grid grid-cols-2 gap-2">
+                    <label className="flex flex-col gap-1"><span className="text-xs font-semibold text-muted">{t("catx.recDay")}</span>
+                      <input inputMode="numeric" value={recDay} onChange={(ev) => setRecDay(ev.target.value.replace(/\D/g, "").slice(0, 2))} className={`${input} num`} /></label>
+                    <label className="flex flex-col gap-1"><span className="text-xs font-semibold text-muted">{t("catx.recAmount")}</span>
+                      <input inputMode="decimal" value={recAmount} onChange={(ev) => setRecAmount(ev.target.value.replace(/[^\d.,]/g, ""))} placeholder="0" className={`${input} num`} /></label>
+                  </div>
+                )}
+                <span className="text-xs text-muted">{t(recOn ? "catx.recHintOn" : "catx.recHint")}</span>
+              </div>
+            )}
 
             <div className="flex flex-col gap-1.5 rounded-[14px] bg-mint/60 p-3">
               <span className="text-xs font-semibold text-muted">{t("catx.merge")}</span>

@@ -14,6 +14,7 @@ import { MonthHeader } from "../components/MonthHeader";
 import type { GroupKind } from "../v2/schema";
 import { CategoryIcon, TINTS } from "../lib/categoryStyle";
 import { CategorySheet, type SheetTarget } from "../components/CategorySheet";
+import { Icon } from "../components/Icon";
 
 const KIND_ORDER: GroupKind[] = ["monthly", "spend", "savings"];
 const PALETTE = TINTS.map((t) => t.solid);
@@ -172,7 +173,13 @@ export function Plan() {
                     return (
                       <div key={e.id} className="flex items-center gap-2.5 py-1.5 ps-[38px]">
                         <button type="button" onClick={() => setSheet({ kind: "envelope", env: e })} className="min-w-0 flex-1 text-start">
-                          <div className="flex items-center gap-1 text-sm"><span className="truncate">{plan[e.id]?.name || e.name}</span><PenIcon /></div>
+                          <div className="flex items-center gap-1 text-sm"><span className="truncate">{plan[e.id]?.name || e.name}</span><PenIcon />
+                            {e.recurring && (
+                              <span className="num ms-1 inline-flex shrink-0 items-center gap-0.5 rounded-full bg-mint px-1.5 py-px text-[10px] font-semibold text-primary" title={t("catx.recurring")}>
+                                <Icon name="repeat" size={11} stroke={2.2} />{t("plan.recDay", { day: e.recurring.day })}
+                              </span>
+                            )}
+                          </div>
                           {(h?.last !== undefined || h?.avg) ? (
                             <div className="num text-[11px] leading-snug text-muted">
                               {[h.last !== undefined ? t("plan.lastMonth", { amount: ils(h.last, loc) }) : null,
@@ -193,7 +200,8 @@ export function Plan() {
             })}
           </div>
 
-          {sheet && <CategorySheet hid={hid} target={sheet} groups={cat.groups} envelopes={cat.envelopes} onClose={() => setSheet(null)} />}
+          {sheet && <CategorySheet hid={hid} target={sheet} groups={cat.groups} envelopes={cat.envelopes} onClose={() => setSheet(null)}
+            planAmount={sheet.kind === "envelope" ? plan[sheet.env.id]?.amount : undefined} />}
           <section className="panel px-4 py-1">
             <InlineAdd label={t("plan.addGroup")}
               onAdd={(name) => void addGroup(hid, name, newKind, PALETTE[groups.length % PALETTE.length]!, groups.length)}>

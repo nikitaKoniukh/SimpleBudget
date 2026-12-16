@@ -3,6 +3,7 @@ import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Icon, type IconName } from "./Icon";
 import { useSession } from "../data/session";
+import { saveBill, setEnvelopeRecurring, useCatalog } from "../v2/client";
 
 type Tab = { to: string; icon: IconName; key: string };
 const left: Tab[] = [{ to: "/", icon: "home", key: "nav.home" }, { to: "/activity", icon: "list", key: "nav.activity" }];
@@ -17,6 +18,17 @@ export function Shell() {
   const month = new URLSearchParams(search).get("m");
   const keep = month ? `?m=${month}` : "";
   const [writeError, setWriteError] = useState(false);
+  // One-time move: an old "recurring bill" tied to a subcategory becomes that subcategory's monthly payment.
+  const cat = useCatalog(household?.id ?? null);
+  useEffect(() => {
+    if (!household || cat.loading) return;
+    for (const b of cat.bills) {
+      const env = b.envelopeId ? cat.envelopes.find((e) => e.id === b.envelopeId) : undefined;
+      if (!env || env.recurring) continue;
+      void setEnvelopeRecurring(household.id, env, { day: b.dayOfMonth, amount: b.amount })
+        .then(() => { void saveBill(household.id, b.id, { name: b.name, amount: b.amount, dayOfMonth: b.dayOfMonth, envelopeId: b.envelopeId, active: false }); });
+    }
+  }, [household, cat.loading, cat.bills, cat.envelopes]);
   useEffect(() => {
     const on = () => setWriteError(true);
     window.addEventListener("sm:write-error", on);

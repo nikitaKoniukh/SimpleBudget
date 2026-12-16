@@ -132,3 +132,43 @@ exports.joinHousehold = onCall({ region: V2_REGION }, async (request) => {
   });
   return { householdId: h.id };
 });
+
+// ---------- recurring payments ----------
+// Every morning (Israel time) post the expenses of subcategories marked "recurring" whose day
+// has come this month. Idempotent: the month is recorded on the subcategory (recurring.lastPosted),
+// so a deleted auto-entry is not re-created, and a payment already logged by hand is respected.
+const { onSchedule } = require("firebase-functions/v2/scheduler");
+const { israelToday, decide, dueDate } = require("./recurring");
+
+async function postRecurring(db, now = new Date()) {
+  const today = israelToday(now);
+  const envs = await db.collectionGroup("envelopes").where("recurring.day", ">=", 1).get();
+  let posted = 0;
+  for (const env of envs.docs) {
+    if (env.get("archived") === true) continue;
+    const hid = env.ref.parent.parent.id;
+    const rec = env.get("recurring");
+    const monthTx = (await db.collection(`households/${hid}/transactions`)
+      .where("monthId", "==", today.monthId).where("envelopeId", "==", env.id).get()).docs.map((d) => d.data());
+    const r = decide(rec, today, monthTx, env.id);
+    if (r.action === "skip") continue;
+    const batch = db.batch();
+    if (r.action === "post") {
+      const ts = new Date();
+      batch.set(db.collection(`households/${hid}/transactions`).doc(`auto_${env.id}_${today.monthId}`), {
+        type: "expense", amount: rec.amount, date: dueDate(today, r.due), monthId: today.monthId, envelopeId: env.id,
+        memberId: rec.memberId || "shared", note: `${env.get("name")} #авто`, tags: ["авто"], createdBy: "auto",
+        createdAt: ts, updatedAt: ts,
+      });
+      posted++;
+    }
+    batch.update(env.ref, { "recurring.lastPosted": today.monthId });
+    await batch.commit();
+  }
+  return posted;
+}
+
+exports.postRecurringPayments = onSchedule(
+  { schedule: "15 6 * * *", timeZone: "Asia/Jerusalem", region: V2_REGION, retryCount: 2 },
+  async () => { await postRecurring(getFirestore()); },
+);

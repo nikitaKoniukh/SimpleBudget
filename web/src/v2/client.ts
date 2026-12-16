@@ -17,7 +17,9 @@ const optN = (v: unknown) => (typeof v === "number" ? v : undefined);
 const date = (v: unknown): Date => (v instanceof Timestamp ? v.toDate() : v instanceof Date ? v : new Date(0));
 
 export interface Group { id: string; name: string; color: string; icon: string; kind: GroupKind; order: number; archived: boolean }
-export interface Envelope { id: string; groupId: string; name: string; order: number; archived: boolean; target?: number; targetDate?: Date; includeInTotal: boolean; balance?: number }
+/** A subcategory paid every month on a fixed day: the server posts the expense that morning. */
+export interface Recurring { day: number; amount: number; since?: string; lastPosted?: string; memberId?: string }
+export interface Envelope { id: string; groupId: string; name: string; order: number; archived: boolean; target?: number; targetDate?: Date; includeInTotal: boolean; balance?: number; recurring?: Recurring }
 export interface Period { id: string; status: string; leftoverFromPrior: number; plan: Record<string, PlanLine>; summary?: PeriodSummary; imported?: string; incomeTracked?: boolean }
 export interface Tx {
   id: string; type: TxType; amount: number; date: Date; monthId: string; envelopeId?: string; sourceId?: string;
@@ -28,11 +30,18 @@ export interface IncomeSource { id: string; name: string; order: number; archive
 export interface Bill { id: string; name: string; amount: number; dayOfMonth: number; envelopeId?: string; active: boolean }
 export interface Debt extends Omit<DebtDoc, "openingRemaining" | "openingPaidInstallments"> { id: string; remaining: number; paidInstallments: number }
 
+function parseRecurring(v: unknown): Recurring | undefined {
+  const r = v as Record<string, unknown> | undefined;
+  if (!r || typeof r.day !== "number" || typeof r.amount !== "number" || r.day < 1) return undefined;
+  return { day: r.day, amount: r.amount, since: s(r.since) || undefined, lastPosted: s(r.lastPosted) || undefined, memberId: s(r.memberId) || undefined };
+}
+
 const parse = {
   group: (id: string, d: Raw): Group => ({ id, name: s(d.name), color: s(d.color, "#bdbdbd"), icon: s(d.icon, "category"),
     kind: (s(d.kind, "spend") as GroupKind), order: n(d.order), archived: d.archived === true }),
   envelope: (id: string, d: Raw): Envelope => ({ id, groupId: s(d.groupId), name: s(d.name), order: n(d.order), archived: d.archived === true,
-    target: optN(d.target), targetDate: d.targetDate ? date(d.targetDate) : undefined, includeInTotal: d.includeInTotal !== false, balance: optN(d.balance) }),
+    target: optN(d.target), targetDate: d.targetDate ? date(d.targetDate) : undefined, includeInTotal: d.includeInTotal !== false, balance: optN(d.balance),
+    recurring: parseRecurring(d.recurring) }),
   period: (id: string, d: Raw): Period => ({ id, status: s(d.status, "active"), leftoverFromPrior: n(d.leftoverFromPrior),
     plan: (d.plan as Period["plan"]) ?? {}, summary: d.summary as PeriodSummary | undefined,
     imported: s(d.imported) || undefined, incomeTracked: d.incomeTracked === false ? false : undefined }),
@@ -255,6 +264,26 @@ export function updateGroup(hid: string, id: string, patch: Partial<Pick<Group, 
 export function updateEnvelope(hid: string, id: string, patch: Partial<Pick<Envelope, "name" | "archived" | "order" | "groupId" | "includeInTotal">>) {
   if (DEMO) return demoPatch(demo.demoEnvelopes, id, patch);
   return updateDoc(doc(db, `households/${hid}/envelopes/${id}`), clean(patch));
+}
+
+/**
+ * Turn a subcategory's monthly payment on/off. Starts this month if its day hasn't passed yet,
+ * otherwise next month (this month's payment was most likely made already).
+ */
+export function setEnvelopeRecurring(hid: string, env: Envelope, r: { day: number; amount: number; memberId?: string } | null, now = new Date()) {
+  const ref = doc(db, `households/${hid}/envelopes/${env.id}`);
+  if (!r) {
+    if (DEMO) { delete env.recurring; return Promise.resolve(); }
+    return reportWriteErrors(updateDoc(ref, { recurring: deleteField() }));
+  }
+  const day = Math.min(31, Math.max(1, Math.round(r.day)));
+  const next = now.getDate() <= day ? now : new Date(now.getFullYear(), now.getMonth() + 1, 1);
+  const since = `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, "0")}`;
+  // Field paths keep the server's lastPosted; `since` is set only when the payment is first turned on.
+  const patch: Record<string, unknown> = { "recurring.day": day, "recurring.amount": Math.round(r.amount), "recurring.memberId": r.memberId ?? deleteField() };
+  if (!env.recurring) patch["recurring.since"] = since;
+  if (DEMO) { const x = demo.demoEnvelopes.find((y) => y.id === env.id); if (x) x.recurring = { ...x.recurring, day, amount: Math.round(r.amount), since: x.recurring?.since ?? since, memberId: r.memberId }; return Promise.resolve(); }
+  return reportWriteErrors(updateDoc(ref, patch));
 }
 
 export type BillInput = Omit<Bill, "id">;

@@ -11,7 +11,7 @@ export const ru = {
     onTrack: "Идёте в графике", ahead: "Тратите быстрее плана", slow: "Тратите медленнее плана", today: "сегодня",
     income: "Доход", spent: "Расход", saved: "Отложено", attention: "Внимание", budgets: "Бюджеты", all: "Все",
     recent: "Последние операции", capital: "Копилки {{pots}} · Долги {{debts}}", over: "перерасход {{amount}}",
-    billSoon: "{{name}} · {{when}}", pastMonth: "Итоги месяца", noPlanHint: "Задайте план месяца, чтобы видеть бюджеты.", setPlan: "Задать план",
+    billSoon: "{{name}} · {{when}}", autopay: "Скоро спишется автоматически", pastMonth: "Итоги месяца", noPlanHint: "Задайте план месяца, чтобы видеть бюджеты.", setPlan: "Задать план",
   },
   home: {
     left: "Осталось на месяц",
@@ -53,7 +53,7 @@ export const ru = {
     clear: "Сбросить",
   },
   plan: {
-    title: "План месяца", allocated: "Распределено", of: "из {{amount}}", free: "Свободно {{amount}}", overPlan: "План больше дохода на {{amount}}", loans: "Платежи по кредитам",
+    title: "План месяца", allocated: "Распределено", of: "из {{amount}}", free: "Свободно {{amount}}", overPlan: "План больше дохода на {{amount}}", loans: "Платежи по кредитам", recDay: "{{day}}-го",
     noPlan: "Плана на этот месяц ещё нет.", copyFrom: "Скопировать план: {{month}}", empty: "Пустой план",
     lastMonth: "прошлый месяц {{amount}}", avg3: "среднее {{amount}}",
     addEnvelope: "+ Подкатегория", addGroup: "+ Категория", name: "Название", add: "Добавить", cancel: "Отмена",
@@ -62,7 +62,7 @@ export const ru = {
   pots: {
     title: "Копилки и долги", total: "Копилки", debts: "Долги", bills: "Регулярные счета", deposit: "Внести", withdraw: "Снять",
     noTarget: "без цели", perMonth: "к {{date}}: +{{amount}}/мес", reached: "цель достигнута",
-    payments: "{{paid}} из {{total}} платежей", pay: "Внести платёж", paidThisMonth: "Оплачено в этом месяце", payExtra: "ещё платёж", monthly: "{{amount}} / мес", day: "{{day}}-го числа",
+    recurring: "Регулярные платежи", recurringAdd: "Добавить в «Бюджете»", recurringEmpty: "Пока нет. В «Бюджете» откройте подкатегорию (например, Аренда или Netflix) и включите «Регулярный платёж».", everyMonth: "каждый месяц {{day}}-го", loggedThisMonth: "в этом месяце записан", pickCategory: "Выберите подкатегорию, чтобы записывался сам", payments: "{{paid}} из {{total}} платежей", pay: "Внести платёж", paidThisMonth: "Оплачено в этом месяце", payExtra: "ещё платёж", monthly: "{{amount}} / мес", day: "{{day}}-го числа",
     withdrawTitle: "Снять из «{{name}}»", amount: "Сумма", confirm: "Подтвердить", empty: "Копилок пока нет.", tooMuch: "Сумма больше остатка в копилке.", toIncome: "Зачислить в доход этого месяца", fromSavings: "Из накоплений", newPot: "Новая копилка", editPot: "Копилка", target: "Цель, ₪", targetDate: "Срок", archivePot: "Убрать копилку в архив",
   },
   ins: {
@@ -99,6 +99,9 @@ export const ru = {
     create: "Или создать новую семью", familyName: "Название, например «Семья Конюх»", createBtn: "Создать", error: "Не получилось. Проверьте интернет и попробуйте ещё раз.",
   },
   catx: {
+    recurring: "Регулярный платёж каждый месяц", recDay: "Число месяца", recAmount: "Сумма, ₪", recInvalid: "Укажите сумму и число от 1 до 31.",
+    recHint: "Например, аренда, Netflix, страховка: расход будет записываться сам.",
+    recHintOn: "Утром в этот день расход запишется сам (если уже внесли вручную — второй раз не запишется). Сумму можно поправить в «Операциях».",
     title: "Категория", category: "Категория", subcategory: "Подкатегория", icon: "Иконка", inCategory: "В категории",
     merge: "Объединить с другой подкатегорией", mergePick: "Выберите, куда объединить…", mergeBtn: "Объединить",
     mergeConfirm: "Да, перенести всё и удалить эту", mergeHint: "Все операции и суммы плана перейдут в выбранную подкатегорию, а эта исчезнет. Удобно для дублей.",
@@ -125,7 +128,7 @@ export const en: Strings = {
     onTrack: "On track", ahead: "Spending faster than planned", slow: "Spending slower than planned", today: "today",
     income: "Income", spent: "Spent", saved: "Saved", attention: "Needs attention", budgets: "Budgets", all: "All",
     recent: "Recent", capital: "Savings {{pots}} · Debts {{debts}}", over: "over by {{amount}}",
-    billSoon: "{{name}} · {{when}}", pastMonth: "Month summary", noPlanHint: "Set a month plan to see budgets.", setPlan: "Set plan",
+    billSoon: "{{name}} · {{when}}", autopay: "Will be logged automatically soon", pastMonth: "Month summary", noPlanHint: "Set a month plan to see budgets.", setPlan: "Set plan",
   },
   home: {
     left: "Left this month",
@@ -167,7 +170,7 @@ export const en: Strings = {
     clear: "Clear",
   },
   plan: {
-    title: "Month plan", allocated: "Allocated", of: "of {{amount}}", free: "Free {{amount}}", overPlan: "Plan exceeds income by {{amount}}", loans: "Loan payments",
+    title: "Month plan", allocated: "Allocated", of: "of {{amount}}", free: "Free {{amount}}", overPlan: "Plan exceeds income by {{amount}}", loans: "Loan payments", recDay: "day {{day}}",
     noPlan: "No plan for this month yet.", copyFrom: "Copy plan from {{month}}", empty: "Empty plan",
     lastMonth: "last month {{amount}}", avg3: "avg {{amount}}",
     addEnvelope: "+ Subcategory", addGroup: "+ Category", name: "Name", add: "Add", cancel: "Cancel",
@@ -176,7 +179,7 @@ export const en: Strings = {
   pots: {
     title: "Savings & debts", total: "Savings", debts: "Debts", bills: "Recurring bills", deposit: "Add", withdraw: "Withdraw",
     noTarget: "no goal", perMonth: "by {{date}}: +{{amount}}/mo", reached: "goal reached",
-    payments: "{{paid}} of {{total}} payments", pay: "Log payment", paidThisMonth: "Paid this month", payExtra: "extra payment", monthly: "{{amount}} / mo", day: "on day {{day}}",
+    recurring: "Monthly payments", recurringAdd: "Add in Budget", recurringEmpty: "None yet. In Budget, open a subcategory (Rent, Netflix…) and turn on “Monthly payment”.", everyMonth: "monthly on day {{day}}", loggedThisMonth: "logged this month", pickCategory: "Pick a subcategory to log it automatically", payments: "{{paid}} of {{total}} payments", pay: "Log payment", paidThisMonth: "Paid this month", payExtra: "extra payment", monthly: "{{amount}} / mo", day: "on day {{day}}",
     withdrawTitle: "Withdraw from “{{name}}”", amount: "Amount", confirm: "Confirm", empty: "No savings pots yet.", tooMuch: "That is more than the pot holds.", toIncome: "Count as this month’s income", fromSavings: "From savings", newPot: "New pot", editPot: "Pot", target: "Goal, ₪", targetDate: "By", archivePot: "Archive this pot",
   },
   ins: {
@@ -213,6 +216,9 @@ export const en: Strings = {
     create: "Or create a new family", familyName: "Name, e.g. “The Smiths”", createBtn: "Create", error: "That didn't work. Check the connection and try again.",
   },
   catx: {
+    recurring: "Monthly payment", recDay: "Day of month", recAmount: "Amount, ₪", recInvalid: "Enter an amount and a day from 1 to 31.",
+    recHint: "Rent, Netflix, insurance: the expense will be logged for you.",
+    recHintOn: "Logged automatically that morning (skipped if you already logged it). You can edit the amount in Activity.",
     title: "Category", category: "Category", subcategory: "Subcategory", icon: "Icon", inCategory: "In category",
     merge: "Merge into another subcategory", mergePick: "Choose where to merge…", mergeBtn: "Merge",
     mergeConfirm: "Yes, move everything and remove this one", mergeHint: "All transactions and plan amounts move to the chosen subcategory and this one disappears. Handy for duplicates.",
@@ -237,7 +243,7 @@ export const he: Strings = {
     onTrack: "בקצב התכנון", ahead: "מוציאים מהר מהתכנון", slow: "מוציאים לאט מהתכנון", today: "היום",
     income: "הכנסות", spent: "הוצאות", saved: "נחסך", attention: "דורש תשומת לב", budgets: "תקציבים", all: "הכול",
     recent: "פעולות אחרונות", capital: "חסכונות {{pots}} · חובות {{debts}}", over: "חריגה {{amount}}",
-    billSoon: "{{name}} · {{when}}", pastMonth: "סיכום החודש", noPlanHint: "הגדירו תכנון חודשי כדי לראות תקציבים.", setPlan: "הגדרת תכנון",
+    billSoon: "{{name}} · {{when}}", autopay: "יירשם אוטומטית בקרוב", pastMonth: "סיכום החודש", noPlanHint: "הגדירו תכנון חודשי כדי לראות תקציבים.", setPlan: "הגדרת תכנון",
   },
   home: {
     left: "נשאר החודש",
@@ -279,7 +285,7 @@ export const he: Strings = {
     clear: "ניקוי",
   },
   plan: {
-    title: "תכנון החודש", allocated: "הוקצה", of: "מתוך {{amount}}", free: "פנוי {{amount}}", overPlan: "התכנון גבוה מההכנסה ב-{{amount}}", loans: "תשלומי הלוואות",
+    title: "תכנון החודש", allocated: "הוקצה", of: "מתוך {{amount}}", free: "פנוי {{amount}}", overPlan: "התכנון גבוה מההכנסה ב-{{amount}}", loans: "תשלומי הלוואות", recDay: "ב-{{day}}",
     noPlan: "אין עדיין תכנון לחודש הזה.", copyFrom: "העתקת תכנון: {{month}}", empty: "תכנון ריק",
     lastMonth: "בחודש שעבר {{amount}}", avg3: "ממוצע {{amount}}",
     addEnvelope: "+ תת-קטגוריה", addGroup: "+ קטגוריה", name: "שם", add: "הוספה", cancel: "ביטול",
@@ -288,7 +294,7 @@ export const he: Strings = {
   pots: {
     title: "חסכונות וחובות", total: "חסכונות", debts: "חובות", bills: "חשבונות קבועים", deposit: "הפקדה", withdraw: "משיכה",
     noTarget: "ללא יעד", perMonth: "עד {{date}}: +{{amount}} לחודש", reached: "היעד הושג",
-    payments: "{{paid}} מתוך {{total}} תשלומים", pay: "רישום תשלום", paidThisMonth: "שולם החודש", payExtra: "תשלום נוסף", monthly: "{{amount}} לחודש", day: "ב-{{day}} לחודש",
+    recurring: "תשלומים קבועים", recurringAdd: "הוספה ב«תקציב»", recurringEmpty: "עדיין אין. ב«תקציב» פתחו תת-קטגוריה (שכירות, נטפליקס…) והפעילו «תשלום חודשי קבוע».", everyMonth: "כל חודש ב-{{day}}", loggedThisMonth: "נרשם החודש", pickCategory: "בחרו תת-קטגוריה כדי שיירשם אוטומטית", payments: "{{paid}} מתוך {{total}} תשלומים", pay: "רישום תשלום", paidThisMonth: "שולם החודש", payExtra: "תשלום נוסף", monthly: "{{amount}} לחודש", day: "ב-{{day}} לחודש",
     withdrawTitle: "משיכה מ„{{name}}”", amount: "סכום", confirm: "אישור", empty: "אין עדיין קופות חיסכון.", tooMuch: "הסכום גבוה מהיתרה בקופה.", toIncome: "לרשום כהכנסה של החודש", fromSavings: "מהחיסכון", newPot: "קופה חדשה", editPot: "קופה", target: "יעד, ₪", targetDate: "עד", archivePot: "העברת הקופה לארכיון",
   },
   ins: {
@@ -325,6 +331,9 @@ export const he: Strings = {
     create: "או יצירת משפחה חדשה", familyName: "שם, למשל „משפחת כהן”", createBtn: "יצירה", error: "זה לא הצליח. בדקו את החיבור ונסו שוב.",
   },
   catx: {
+    recurring: "תשלום חודשי קבוע", recDay: "יום בחודש", recAmount: "סכום, ₪", recInvalid: "הזינו סכום ויום בין 1 ל-31.",
+    recHint: "שכירות, נטפליקס, ביטוח: ההוצאה תירשם בעצמה.",
+    recHintOn: "תירשם אוטומטית בבוקר של אותו יום (לא פעמיים אם כבר נרשמה). אפשר לתקן את הסכום ב«פעולות».",
     title: "קטגוריה", category: "קטגוריה", subcategory: "תת-קטגוריה", icon: "סמל", inCategory: "בקטגוריה",
     merge: "מיזוג עם תת-קטגוריה אחרת", mergePick: "בחרו לאן למזג…", mergeBtn: "מיזוג",
     mergeConfirm: "כן, להעביר הכול ולמחוק את זו", mergeHint: "כל הפעולות וסכומי התכנון יעברו לתת-הקטגוריה שנבחרה, וזו תימחק. שימושי לכפילויות.",

@@ -2,7 +2,7 @@ import { Link, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useSession } from "../data/session";
 import { useCatalog, useMonthTx, usePeriod, type Tx } from "../v2/client";
-import { billPaid, groupRows, savingsPots, totals, upcoming } from "../v2/view";
+import { billPaid, groupRows, recurringItems, savingsPots, totals, upcoming } from "../v2/view";
 import { daysLeft, monthIdOf, monthLabel, shiftMonth } from "../lib/month";
 import { ils } from "../lib/money";
 import { intlLocale } from "../i18n";
@@ -55,6 +55,8 @@ export function Home() {
   const budgets = rows.filter((r) => r.planned > 0 && !r.group.archived).sort((a, b) => b.spent / b.planned - a.spent / a.planned).slice(0, 5);
   // Due within 3 days of this month and not paid yet (paid early → no reminder).
   const bills = isCurrent ? upcoming(cat.bills, today, 10).filter((b) => b.inDays <= 3 && !(b.inDays < 28 && billPaid(b.bill, txs.data))) : [];
+  // Monthly payments the app will post by itself in the next 3 days (just so they're not a surprise).
+  const autopays = isCurrent ? recurringItems(cat.envelopes, cat.groups, today).filter((r) => r.inDays <= 3) : [];
   const recent = [...txs.data].filter((x) => x.type !== "adjustment").sort((a, b) => b.date.getTime() - a.date.getTime()).slice(0, 5);
   const potsTotal = savingsPots(cat.groups, cat.envelopes).filter((p) => p.env.includeInTotal).reduce((a, p) => a + p.balance, 0);
   const debtsTotal = cat.debts.filter((d) => d.status === "active").reduce((a, d) => a + d.remaining, 0);
@@ -141,6 +143,18 @@ export function Home() {
                     className="flex items-center justify-between gap-3 py-2.5 text-sm text-ink no-underline">
                     <span className="truncate">{t("h2.billSoon", { name: bill.name, when: inDays === 0 ? t("home.dueToday") : t("home.dueIn", { count: inDays }) })}</span>
                     <span className="num shrink-0 font-semibold">{ils(bill.amount, loc)}</span>
+                  </Link>
+                ))}
+              </section>
+            )}
+
+            {autopays.length > 0 && (
+              <section className="panel px-4 py-1">
+                <div className="flex items-center gap-2 pt-3 text-[13px] font-bold text-muted"><Icon name="repeat" size={16} stroke={2} />{t("h2.autopay")}</div>
+                {autopays.map((r) => (
+                  <Link key={r.env.id} to={{ pathname: "/budget", search: keep }} className="flex items-center justify-between gap-3 py-2.5 text-sm text-ink no-underline">
+                    <span className="truncate">{r.env.name} · {r.inDays === 0 ? t("home.dueToday") : t("home.dueIn", { count: r.inDays })}</span>
+                    <span className="num shrink-0 font-semibold">{ils(r.amount, loc)}</span>
                   </Link>
                 ))}
               </section>

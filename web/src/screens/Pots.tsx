@@ -4,9 +4,11 @@ import { useTranslation } from "react-i18next";
 import { DatePick, dayToDate, isoDay } from "../components/DatePick";
 import { useSession } from "../data/session";
 import { addEnvelope, addTx, saveSource, setEnvelopeTarget, updateEnvelope, useCatalog, useMonthTx, type Debt, type Envelope } from "../v2/client";
-import { debtsPaid } from "../v2/view";
+import { debtsPaid, recurringItems } from "../v2/view";
+import { CategorySheet, type SheetTarget } from "../components/CategorySheet";
 import { monthIdOf } from "../lib/month";
-import { savingsPots, upcoming } from "../v2/view";
+import { savingsPots } from "../v2/view";
+import { CategoryIcon } from "../lib/categoryStyle";
 import { ils, parseAmount } from "../lib/money";
 import { intlLocale } from "../i18n";
 import { SHARED } from "../v2/schema";
@@ -80,6 +82,8 @@ export function Pots() {
   const debts = cat.debts.filter((d) => d.status !== "archived");
   const thisMonth = useMonthTx(hid, monthIdOf(new Date()));
   const paidNow = debtsPaid(thisMonth.data);
+  const recurring = recurringItems(cat.envelopes, cat.groups, new Date());
+  const [sheet, setSheet] = useState<SheetTarget | null>(null);
   const potTotal = pots.filter((p) => p.env.includeInTotal).reduce((a, p) => a + p.balance, 0);
   const debtTotal = debts.reduce((a, d) => a + d.remaining, 0);
   const groupColor = new Map(cat.groups.map((g) => [g.id, g.color]));
@@ -205,27 +209,36 @@ export function Pots() {
         </>
       )}
 
-      {(
-        <>
-          <div className="mx-0.5 mt-1 flex items-center justify-between">
-            <h2 className="text-[15px] font-bold">{t("pots.bills")}</h2>
-            <Link to={{ pathname: "/settings/bills", search: "?new=1" }} state={{ from: "/pots" }} className="text-[13px] font-semibold text-primary no-underline">+ {t("mng.newBill")}</Link>
-          </div>
-          <section className="panel px-3.5 py-1">
-            {cat.bills.length === 0 && <p className="py-3 text-sm text-muted">—</p>}
-            {upcoming(cat.bills, new Date(), cat.bills.length).map(({ bill, inDays }, i, all) => (
-              <Link key={bill.id} to={{ pathname: "/settings/bills", search: `?id=${bill.id}` }} state={{ from: "/pots" }}
-                className={`flex items-center justify-between gap-3 py-2.5 text-sm text-ink no-underline ${i < all.length - 1 ? "border-b border-ink/5" : ""}`}>
-                <span className="flex min-w-0 items-center gap-1"><span className="truncate">{bill.name}</span><EditIcon /></span>
-                <span className="flex shrink-0 items-center gap-3">
-                  <span className={`text-xs ${inDays <= 3 ? "font-semibold text-warn-text" : "text-muted"}`}>{inDays === 0 ? t("home.dueToday") : t("home.dueIn", { count: inDays })}</span>
-                  <span className="num font-semibold">{ils(bill.amount, loc)}</span>
-                </span>
-              </Link>
-            ))}
-          </section>
-        </>
-      )}
+      <div className="mx-0.5 mt-1 flex items-center justify-between">
+        <h2 className="text-[15px] font-bold">{t("pots.recurring")}</h2>
+        <Link to={{ pathname: "/budget" }} className="text-[13px] font-semibold text-primary no-underline">{t("pots.recurringAdd")}</Link>
+      </div>
+      <section className="panel px-3.5 py-1">
+        {recurring.length === 0 && cat.bills.length === 0 && <p className="py-3 text-sm text-muted">{t("pots.recurringEmpty")}</p>}
+        {recurring.map((r, i) => (
+          <button key={r.env.id} type="button" onClick={() => setSheet({ kind: "envelope", env: r.env })}
+            className={`flex w-full items-center justify-between gap-3 py-2.5 text-start text-sm ${i < recurring.length - 1 || cat.bills.length ? "border-b border-ink/5" : ""}`}>
+            <span className="flex min-w-0 items-center gap-2">
+              <CategoryIcon icon={r.group?.icon} color={r.group?.color} size={26} />
+              <span className="min-w-0"><span className="block truncate">{r.env.name}</span>
+                <span className="block text-xs text-muted">{t("pots.everyMonth", { day: r.day })}{r.postedThisMonth ? ` · ${t("pots.loggedThisMonth")}` : ""}</span></span>
+            </span>
+            <span className="flex shrink-0 items-center gap-3">
+              <span className={`text-xs ${r.inDays <= 3 ? "font-semibold text-warn-text" : "text-muted"}`}>{r.inDays === 0 ? t("home.dueToday") : t("home.dueIn", { count: r.inDays })}</span>
+              <span className="num font-semibold">{ils(r.amount, loc)}</span>
+            </span>
+          </button>
+        ))}
+        {/* Old-style bills without a subcategory: they can't be logged automatically until one is chosen. */}
+        {cat.bills.map((bill, i) => (
+          <Link key={bill.id} to={{ pathname: "/settings/bills", search: `?id=${bill.id}` }} state={{ from: "/pots" }}
+            className={`flex items-center justify-between gap-3 py-2.5 text-sm text-ink no-underline ${i < cat.bills.length - 1 ? "border-b border-ink/5" : ""}`}>
+            <span className="min-w-0"><span className="block truncate">{bill.name}</span><span className="block text-xs text-warn-text">{t("pots.pickCategory")}</span></span>
+            <span className="num shrink-0 font-semibold">{ils(bill.amount, loc)}</span>
+          </Link>
+        ))}
+      </section>
+      {sheet && <CategorySheet hid={hid!} target={sheet} groups={cat.groups} envelopes={cat.envelopes} onClose={() => setSheet(null)} />}
 
       {editPot && (
         <div className="fixed inset-0 z-50 grid place-items-end bg-ink/40 lg:place-items-center" role="dialog" aria-modal="true" aria-label={editPot.env ? editPot.env.name : t("pots.newPot")}>
