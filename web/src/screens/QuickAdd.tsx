@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { DatePick, isoDay } from "../components/DatePick";
 import { useSession } from "../data/session";
-import { addTx, updateTx, useCatalog, useMonthTx, usePeriod, useTx, type Envelope } from "../v2/client";
+import { addTx, updateTx, useCatalog, useMonthTx, usePeriod, useTx, type Envelope, updateLinkedAmount } from "../v2/client";
 import { recentEnvelopes } from "../v2/view";
 import { monthIdOf } from "../lib/month";
 import { ils, parseAmount } from "../lib/money";
@@ -135,6 +135,9 @@ export function QuickAdd() {
       const keepTime = editing.data.date;
       tx.date = new Date(y, m - 1, d, keepTime.getHours(), keepTime.getMinutes());
       void updateTx(hid, editId, tx);
+      // A withdrawal credited as income: change both halves together (legacy pairs pass ?pair=).
+      const partner = editing.data.linkedTx ?? params.get("pair");
+      if (partner) void updateLinkedAmount(hid, partner, agorot, tx.date);
     } else void addTx(hid, firebaseUser.uid, tx);
     close();
   };

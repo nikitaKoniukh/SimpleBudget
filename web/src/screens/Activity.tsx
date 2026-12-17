@@ -53,14 +53,33 @@ export function Activity() {
   const envGroup = useMemo(() => new Map(cat.envelopes.map((e) => [e.id, e.groupId])), [cat.envelopes]);
   const groupOf = useMemo(() => new Map(cat.groups.map((g) => [g.id, g])), [cat.groups]);
 
+  // A withdrawal from a pot credited as income is one event: show it once, as money coming into the month.
+  // Linked pairs carry linkedTx; older ones are matched by amount, time and the pot's name in the note.
+  const { pairOf, folded } = useMemo(() => {
+    const fromSavings = new Set(cat.sources.filter((x) => ["из накоплений", "from savings", "מהחיסכון"].includes(x.name.trim().toLowerCase())).map((x) => x.id));
+    const byId = new Map(source.data.map((x) => [x.id, x]));
+    const pairOf = new Map<string, Tx>(), folded = new Set<string>();
+    const withdrawals = source.data.filter((x) => x.type === "withdrawal");
+    for (const inc of source.data) {
+      if (inc.type !== "income") continue;
+      let w = inc.linkedTx ? byId.get(inc.linkedTx) : undefined;
+      if (!w && !inc.linkedTx && inc.sourceId && fromSavings.has(inc.sourceId))
+        w = withdrawals.find((x) => !pairOf.has(x.id) && x.amount === inc.amount && Math.abs(x.date.getTime() - inc.date.getTime()) < 5 * 60_000
+          && (!inc.note || names.get(x.envelopeId ?? "") === inc.note.trim()));
+      if (w && w.type === "withdrawal") { pairOf.set(w.id, inc); folded.add(inc.id); }
+    }
+    return { pairOf, folded };
+  }, [source.data, cat.sources, names]);
+
   const list = useMemo(() => source.data
+    .filter((x) => !folded.has(x.id))
     .filter((x) => !who || x.memberId === who)
-    .filter((x) => type === "all" || (type === "income" ? x.type === "income" : x.type === "expense"))
+    .filter((x) => type === "all" || (type === "income" ? x.type === "income" || pairOf.has(x.id) : x.type === "expense"))
     .filter((x) => !groupFilter || (x.envelopeId && envGroup.get(x.envelopeId) === groupFilter))
     .filter((x) => tagOnly ? true : matchesSearch(x, q.trim(), names))
     .filter((x) => x.type !== "adjustment")
     .sort((a, b) => b.date.getTime() - a.date.getTime()),
-  [source.data, who, type, groupFilter, q, tagOnly, names, envGroup]);
+  [source.data, who, type, groupFilter, q, tagOnly, names, envGroup, folded, pairOf]);
 
   const tags = useMemo(() => {
     const c = new Map<string, number>();
@@ -75,7 +94,7 @@ export function Activity() {
       let d = out[out.length - 1];
       if (!d || d.key !== key) { d = { key, date: x.date, items: [], net: 0 }; out.push(d); }
       d.items.push(x);
-      d.net += x.type === "income" ? x.amount : OUT.has(x.type) ? -x.amount : 0;
+      d.net += x.type === "income" || pairOf.has(x.id) ? x.amount : OUT.has(x.type) ? -x.amount : 0;
     }
     return out;
   }, [list]);
@@ -87,22 +106,22 @@ export function Activity() {
     const plan = period.data?.plan ?? {};
     for (const x of list) {
       const g = x.envelopeId ? groupOf.get(envGroup.get(x.envelopeId) ?? "") : undefined;
-      const key = x.type === "income" ? "__income" : x.type === "loanPayment" ? "__loans" : g?.id ?? "__other";
+      const key = x.type === "income" || pairOf.has(x.id) ? "__income" : x.type === "loanPayment" ? "__loans" : g?.id ?? "__other";
       const b = map.get(key) ?? map.set(key, {
         id: key, income: key === "__income", total: 0, plan: 0, subs: [], count: 0,
         name: key === "__income" ? t("act.incomes") : key === "__loans" ? t("ins.loans") : g?.name ?? t("ins.other"),
         icon: key === "__income" ? "cash" : key === "__loans" ? "account_balance" : g?.icon,
         color: key === "__income" ? "#5f9c7f" : key === "__loans" ? "#a69c8c" : g?.color,
       }).get(key)!;
-      const subId = x.envelopeId ?? x.sourceId ?? x.debtId ?? "—";
+      const subId = pairOf.has(x.id) ? `pot:${x.envelopeId}` : x.envelopeId ?? x.sourceId ?? x.debtId ?? "—";
       let sub = b.subs.find((y) => y.id === subId);
-      if (!sub) { sub = { id: subId, name: names.get(subId) ?? t(`act.t_${x.type}`), total: 0, plan: searching ? 0 : plan[subId]?.amount ?? 0, items: [] }; b.subs.push(sub); b.plan += sub.plan; }
+      if (!sub) { sub = { id: subId, name: pairOf.has(x.id) ? t("act.fromPot", { name: names.get(x.envelopeId ?? "") ?? "" }) : names.get(subId) ?? t(`act.t_${x.type}`), total: 0, plan: searching ? 0 : plan[subId]?.amount ?? 0, items: [] }; b.subs.push(sub); b.plan += sub.plan; }
       sub.items.push(x); sub.total += x.amount; b.total += x.amount; b.count++;
     }
     const out = [...map.values()];
     for (const b of out) b.subs.sort((a, c) => c.total - a.total);
     return out.sort((a, c) => Number(a.income) - Number(c.income) || c.total - a.total);
-  }, [list, period.data, groupOf, envGroup, names, searching, t]);
+  }, [list, period.data, groupOf, envGroup, names, searching, t, pairOf]);
   const outTotal = buckets.filter((b) => !b.income).reduce((a, b) => a + b.total, 0);
 
   const total = list.reduce((a, x) => a + (x.type === "income" ? 0 : OUT.has(x.type) ? x.amount : 0), 0);
@@ -121,8 +140,10 @@ export function Activity() {
               const grp = groupOf.get(envGroup.get(x.envelopeId ?? "") ?? "");
               const icon = x.type === "income" ? "cash" : x.type === "loanPayment" ? "account_balance" : grp?.icon;
               const color = x.type === "income" ? "#5f9c7f" : x.type === "loanPayment" ? "#a69c8c" : grp?.color;
-              const ref = names.get(x.envelopeId ?? x.sourceId ?? x.debtId ?? "") ?? "";
-              const title = x.note?.replace(/#[\p{L}\p{N}_-]+/gu, "").trim() || ref || t(`act.t_${x.type}`);
+              const pair = pairOf.get(x.id);
+              const ref = pair ? t("act.toBudget") : names.get(x.envelopeId ?? x.sourceId ?? x.debtId ?? "") ?? "";
+              const title = pair ? t("act.fromPot", { name: names.get(x.envelopeId ?? "") ?? "" })
+                : x.note?.replace(/#[\p{L}\p{N}_-]+/gu, "").trim() || ref || t(`act.t_${x.type}`);
               const mi = household?.memberIds.indexOf(x.memberId) ?? -1;
               const isOpen = open === x.id;
               return (
@@ -141,8 +162,8 @@ export function Activity() {
                         {x.pending && <span className="text-warn-text"> · {t("act.pending")}</span>}
                       </span>
                     </span>
-                    <span className={`num shrink-0 text-sm font-semibold ${x.type === "income" ? "text-primary" : ""}`}>
-                      {ils(x.type === "income" ? x.amount : OUT.has(x.type) ? -x.amount : x.amount, loc, { sign: x.type === "income", symbol: false })}
+                    <span className={`num shrink-0 text-sm font-semibold ${x.type === "income" || pair ? "text-primary" : ""}`}>
+                      {ils(x.type === "income" || pair ? x.amount : OUT.has(x.type) ? -x.amount : x.amount, loc, { sign: x.type === "income" || !!pair, symbol: false })}
                     </span>
                   </button>
                   {isOpen && (
@@ -152,11 +173,11 @@ export function Activity() {
                       </span>
                       <span className="flex gap-2">
                       {x.type !== "adjustment" && (
-                        <Link to={{ pathname: "/add", search: `?edit=${x.id}` }}
+                        <Link to={{ pathname: "/add", search: `?edit=${x.id}${pair && !x.linkedTx ? `&pair=${pair.id}` : ""}` }}
                           className="grid h-9 place-items-center rounded-[10px] bg-mint px-3 text-[13px] font-semibold text-ink no-underline">{t("act.edit")}</Link>
                       )}
                       {armed === x.id ? (
-                        <button type="button" onClick={() => { if (hid) void deleteTx(hid, x.id); setOpen(null); setArmed(null); }}
+                        <button type="button" onClick={() => { if (hid) { void deleteTx(hid, x.id); if (pair) void deleteTx(hid, pair.id); } setOpen(null); setArmed(null); }}
                           className="h-9 rounded-[10px] bg-over px-3 text-[13px] font-semibold text-white">
                           {t("act.confirmDelete", { amount: ils(x.amount, loc) })}
                         </button>

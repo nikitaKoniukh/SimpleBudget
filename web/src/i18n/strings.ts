@@ -46,7 +46,7 @@ export const ru = {
     close: "Закрыть", erase: "Стереть", saved: "Записано", needAmount: "Введите сумму", needCategory: "Выберите категорию",
   },
   act: {
-    title: "Операции", viewLabel: "Как показать", byDay: "По дням", byCategory: "По категориям", entries: "{{count}} опер.", ofPlan: "план {{amount}}", search: "Магазин, заметка или #тег", all: "Все", expenses: "Расходы", incomes: "Доходы",
+    title: "Операции", viewLabel: "Как показать", byDay: "По дням", byCategory: "По категориям", fromPot: "Из копилки «{{name}}»", toBudget: "зачислено в доход месяца", entries: "{{count}} опер.", ofPlan: "план {{amount}}", search: "Магазин, заметка или #тег", all: "Все", expenses: "Расходы", incomes: "Доходы",
     tags: "Частые теги", empty: "Ничего не найдено.", total: "{{count}} операций · {{amount}}", delete: "Удалить", edit: "Изменить",
     confirmDelete: "Да, удалить {{amount}}", pending: "ждёт сети", today: "Сегодня", yesterday: "Вчера",
     t_expense: "Расход", t_income: "Доход", t_deposit: "В копилку", t_withdrawal: "Из копилки", t_adjustment: "Корректировка", t_loanPayment: "Платёж по кредиту",
@@ -163,7 +163,7 @@ export const en: Strings = {
     close: "Close", erase: "Delete", saved: "Saved", needAmount: "Enter an amount", needCategory: "Pick a category",
   },
   act: {
-    title: "Activity", viewLabel: "View", byDay: "By day", byCategory: "By category", entries: "{{count}} entries", ofPlan: "plan {{amount}}", search: "Shop, note or #tag", all: "All", expenses: "Expenses", incomes: "Income",
+    title: "Activity", viewLabel: "View", byDay: "By day", byCategory: "By category", fromPot: "From “{{name}}” pot", toBudget: "credited to this month’s income", entries: "{{count}} entries", ofPlan: "plan {{amount}}", search: "Shop, note or #tag", all: "All", expenses: "Expenses", incomes: "Income",
     tags: "Frequent tags", empty: "Nothing found.", total: "{{count}} items · {{amount}}", delete: "Delete", edit: "Edit",
     confirmDelete: "Yes, delete {{amount}}", pending: "waiting for network", today: "Today", yesterday: "Yesterday",
     t_expense: "Expense", t_income: "Income", t_deposit: "To savings", t_withdrawal: "From savings", t_adjustment: "Adjustment", t_loanPayment: "Loan payment",
@@ -278,7 +278,7 @@ export const he: Strings = {
     close: "סגירה", erase: "מחיקה", saved: "נשמר", needAmount: "הזינו סכום", needCategory: "בחרו קטגוריה",
   },
   act: {
-    title: "פעולות", viewLabel: "תצוגה", byDay: "לפי ימים", byCategory: "לפי קטגוריות", entries: "{{count}} פעולות", ofPlan: "תכנון {{amount}}", search: "חנות, הערה או #תגית", all: "הכול", expenses: "הוצאות", incomes: "הכנסות",
+    title: "פעולות", viewLabel: "תצוגה", byDay: "לפי ימים", byCategory: "לפי קטגוריות", fromPot: "מהקופה „{{name}}”", toBudget: "נרשם כהכנסה של החודש", entries: "{{count}} פעולות", ofPlan: "תכנון {{amount}}", search: "חנות, הערה או #תגית", all: "הכול", expenses: "הוצאות", incomes: "הכנסות",
     tags: "תגיות נפוצות", empty: "לא נמצא דבר.", total: "{{count}} פעולות · {{amount}}", delete: "מחיקה", edit: "עריכה",
     confirmDelete: "כן, למחוק {{amount}}", pending: "ממתין לרשת", today: "היום", yesterday: "אתמול",
     t_expense: "הוצאה", t_income: "הכנסה", t_deposit: "לחיסכון", t_withdrawal: "מהחיסכון", t_adjustment: "תיקון", t_loanPayment: "תשלום הלוואה",

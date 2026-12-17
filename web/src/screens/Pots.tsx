@@ -3,7 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { DatePick, dayToDate, isoDay } from "../components/DatePick";
 import { useSession } from "../data/session";
-import { addEnvelope, addTx, saveSource, setEnvelopeTarget, updateEnvelope, useCatalog, useMonthTx, type Debt, type Envelope } from "../v2/client";
+import { addEnvelope, addTx, addWithdrawalToIncome, saveSource, setEnvelopeTarget, updateEnvelope, useCatalog, useMonthTx, type Debt, type Envelope } from "../v2/client";
 import { debtsPaid, recurringItems } from "../v2/view";
 import { CategorySheet, type SheetTarget } from "../components/CategorySheet";
 import { monthIdOf } from "../lib/month";
@@ -98,12 +98,14 @@ export function Pots() {
     if (!a || a > bal) { setWError(true); return; }
     if (!withdraw || !hid || !firebaseUser) return;
     const now = dayToDate(wDay);
-    void addTx(hid, firebaseUser.uid, { type: "withdrawal", amount: a, date: now, envelopeId: withdraw.id, memberId: firebaseUser.uid });
-    if (toIncome) {
+    const w = { type: "withdrawal" as const, amount: a, date: now, envelopeId: withdraw.id, memberId: firebaseUser.uid };
+    if (!toIncome) void addTx(hid, firebaseUser.uid, w);
+    else {
       // Same as the Flutter app: money taken from savings counts as this month's income.
       const names = ["из накоплений", "from savings", "מהחיסכון"];
       const existing = cat.sources.find((s) => names.includes(s.name.trim().toLowerCase()));
-      const credit = (sourceId: string) => void addTx(hid, firebaseUser.uid, {
+      // One linked pair, shown as a single line in Activity.
+      const credit = (sourceId: string) => void addWithdrawalToIncome(hid, firebaseUser.uid, w, {
         type: "income", amount: a, date: now, sourceId, memberId: firebaseUser.uid, note: withdraw.name,
       });
       if (existing) credit(existing.id);

@@ -57,7 +57,7 @@ export function Home() {
   const bills = isCurrent ? upcoming(cat.bills, today, 10).filter((b) => b.inDays <= 3 && !(b.inDays < 28 && billPaid(b.bill, txs.data))) : [];
   // Monthly payments the app will post by itself in the next 3 days (just so they're not a surprise).
   const autopays = isCurrent ? recurringItems(cat.envelopes, cat.groups, today).filter((r) => r.inDays <= 3) : [];
-  const recent = [...txs.data].filter((x) => x.type !== "adjustment").sort((a, b) => b.date.getTime() - a.date.getTime()).slice(0, 5);
+  const recent = [...txs.data].filter((x) => x.type !== "adjustment" && !(x.type === "withdrawal" && x.linkedTx)).sort((a, b) => b.date.getTime() - a.date.getTime()).slice(0, 5);
   const potsTotal = savingsPots(cat.groups, cat.envelopes).filter((p) => p.env.includeInTotal).reduce((a, p) => a + p.balance, 0);
   const debtsTotal = cat.debts.filter((d) => d.status === "active").reduce((a, d) => a + d.remaining, 0);
   const loading = cat.loading || txs.loading || period.loading;

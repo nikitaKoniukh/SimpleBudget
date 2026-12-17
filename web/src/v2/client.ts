@@ -24,6 +24,7 @@ export interface Period { id: string; status: string; leftoverFromPrior: number;
 export interface Tx {
   id: string; type: TxType; amount: number; date: Date; monthId: string; envelopeId?: string; sourceId?: string;
   debtId?: string; reducesBalance?: boolean; memberId: string; note?: string; tags: string[]; createdBy?: string;
+  linkedTx?: string; // the other half of a pair (withdrawal from a pot ↔ income it was credited as)
   pending: boolean; // not yet confirmed by the server (offline)
 }
 export interface IncomeSource { id: string; name: string; order: number; archived: boolean }
@@ -57,7 +58,8 @@ function parseTx(id: string, d: Raw, pending: boolean): Tx {
   return { id, type: s(d.type) as TxType, amount: n(d.amount), date: date(d.date), monthId: s(d.monthId),
     envelopeId: s(d.envelopeId) || undefined, sourceId: s(d.sourceId) || undefined, debtId: s(d.debtId) || undefined,
     reducesBalance: d.reducesBalance as boolean | undefined, memberId: s(d.memberId, "shared"), note: s(d.note) || undefined,
-    tags: Array.isArray(d.tags) ? d.tags.filter((t): t is string => typeof t === "string") : [], createdBy: s(d.createdBy) || undefined, pending };
+    tags: Array.isArray(d.tags) ? d.tags.filter((t): t is string => typeof t === "string") : [], createdBy: s(d.createdBy) || undefined,
+    linkedTx: s(d.linkedTx) || undefined, pending };
 }
 
 interface Live<T> { data: T; loading: boolean; error?: Error }
@@ -133,6 +135,35 @@ function usePeriodLive(hid: string | null, monthId: string): Live<Period | null>
 export interface NewTx {
   type: TxType; amount: number; date: Date; envelopeId?: string; sourceId?: string; debtId?: string;
   memberId: string; note?: string;
+}
+
+function txData(uid: string, t: NewTx): Raw {
+  const data: Raw = {
+    type: t.type, amount: Math.round(t.amount), date: Timestamp.fromDate(t.date), monthId: monthOf(t.date),
+    memberId: t.memberId, tags: tagsFromNote(t.note), createdBy: uid, createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+  };
+  if (t.envelopeId) data.envelopeId = t.envelopeId;
+  if (t.sourceId) data.sourceId = t.sourceId;
+  if (t.debtId) { data.debtId = t.debtId; data.reducesBalance = true; }
+  if (t.note?.trim()) data.note = t.note.trim();
+  return data;
+}
+
+/** Withdrawal from a pot credited as this month's income: two entries saved together and linked. */
+export async function addWithdrawalToIncome(hid: string, uid: string, w: NewTx, income: NewTx) {
+  if (DEMO) {
+    const a = `new${Date.now()}`, b = `${a}i`;
+    demo.demoTx.unshift({ id: a, ...w, monthId: monthOf(w.date), tags: [], pending: true, linkedTx: b },
+      { id: b, ...income, monthId: monthOf(income.date), tags: [], pending: true, linkedTx: a });
+    return;
+  }
+  const { writeBatch } = await import("firebase/firestore");
+  const col = collection(db, `households/${hid}/transactions`);
+  const wRef = doc(col), iRef = doc(col);
+  const batch = writeBatch(db);
+  batch.set(wRef, { ...txData(uid, w), linkedTx: iRef.id });
+  batch.set(iRef, { ...txData(uid, income), linkedTx: wRef.id });
+  return reportWriteErrors(batch.commit());
 }
 
 const monthOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
@@ -233,6 +264,13 @@ function useTxLive(hid: string | null, id: string | null): Live<Tx | null> {
 }
 
 /** Full replace of the editable fields; links that no longer apply are removed. */
+/** Keep the other half of a linked pair in step: same amount and date. */
+export function updateLinkedAmount(hid: string, id: string, amount: number, date: Date) {
+  if (DEMO) { const x = demo.demoTx.find((y) => y.id === id); if (x) { x.amount = amount; x.date = date; x.monthId = monthOf(date); } return Promise.resolve(); }
+  return reportWriteErrors(updateDoc(doc(db, `households/${hid}/transactions/${id}`),
+    { amount: Math.round(amount), date: Timestamp.fromDate(date), monthId: monthOf(date), updatedAt: serverTimestamp() }));
+}
+
 export function updateTx(hid: string, id: string, t: NewTx) {
   const data: Raw = {
     type: t.type, amount: Math.round(t.amount), date: Timestamp.fromDate(t.date), monthId: monthOf(t.date),
@@ -325,7 +363,7 @@ export function saveDebt(hid: string, id: string | null, d: DebtInput, logged: {
 
 export function saveSource(hid: string, id: string | null, name: string, order: number, archived = false) {
   const data = { name: name.trim(), order, archived };
-  if (DEMO) { if (id) return demoPatch(demo.demoSources, id, data); demo.demoSources.push({ id: `s${Date.now()}`, ...data }); return Promise.resolve(); }
+  if (DEMO) { if (id) return demoPatch(demo.demoSources, id, data); const nid = `s${Date.now()}`; demo.demoSources.push({ id: nid, ...data }); return Promise.resolve({ id: nid }); }
   if (id) return updateDoc(doc(db, `households/${hid}/incomeSources/${id}`), data);
   return addDoc(collection(db, `households/${hid}/incomeSources`), data);
 }
